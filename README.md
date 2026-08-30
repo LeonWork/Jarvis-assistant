@@ -1,148 +1,127 @@
-# JARVIS — Personal AI Assistant
+# Jarvis — Personal AI Assistant
 
-Your personal AI assistant. Runs on your Mac, controls your devices, manages your life.
-
----
-
-## Quick Start
-
-### 1. Clone and setup
-```bash
-cd jarvis
-chmod +x setup.sh
-./setup.sh
-```
-
-### 2. Add your API keys to `.env`
-```
-USER_NAME=YourName
-ANTHROPIC_API_KEY=your_key_here
-OPENAI_API_KEY=your_key_here
-JARVIS_LLM_PROVIDER=openai
-ELEVENLABS_API_KEY=your_key_here
-ELEVENLABS_VOICE_ID=your_voice_id_here
-```
-
-### 3. Run setup wizard
-```bash
-source venv/bin/activate
-python main.py --setup
-```
-
-### 4. Start Jarvis
-```bash
-# Text mode
-python main.py
-
-# Voice mode (say "Jarvis" to activate)
-python main.py --voice
-```
+A voice-first, Mac-native personal assistant modeled after the Iron Man AI. Jarvis runs
+as a local Python/FastAPI backend, uses Claude as its sole reasoning backbone, and
+integrates with Gmail, Calendar, your Mac, and a live voice pipeline — with a roadmap
+toward becoming a proper multi-user product.
 
 ---
 
-## What Jarvis Can Do (Phase 1)
+## What Jarvis actually does today
 
-### Computer Control
-- "Open Roblox"
-- "Close Spotify"
-- "Volume up / down / mute"
-- "Next song / previous song"
-- "Lock screen"
-- "Take a screenshot"
-- "System info"
-- "Open [any app]"
+- **Voice conversation** — Deepgram Flux for speech-to-text, ElevenLabs for
+  natural-sounding replies, wake-word activation ("hey Jarvis").
+- **Gmail + Calendar** — reads and summarizes your inbox, manages your schedule.
+- **Mac control** — opens apps, manages windows, runs macros you record once and
+  replay later, with an accessibility-first approach to finding UI elements
+  reliably (not just fragile screen coordinates).
+- **Browser agent** — can navigate and act on websites on your behalf.
+- **Deep research** — multi-source research and briefings, not just a single
+  web search.
+- **Semantic memory** — remembers facts about you and your conversations over
+  time, not just within a single session.
+- **Self-coding** — Jarvis can read its own codebase and propose/implement
+  changes to itself, gated behind an approval system before anything executes.
+- **Smart model routing** — uses cheaper/faster models for simple tasks and
+  escalates to more capable ones only when a task needs it.
 
-### Memory
-- "Remember that [fact]"
-- "What do you know about me?"
-- Automatically learns from conversations
-
-### General Intelligence
-- Research and analysis
-- Planning and advice
-- Any question answered
+Everything that touches your accounts, your Mac, or your files goes through a
+unified approval gate — nothing sensitive runs without your sign-off.
 
 ---
 
-## Project Structure
+## Architecture
 
 ```
 jarvis/
-├── main.py                 # Start here
+├── main.py                    # Entry point
+├── jarvis_ctl.sh              # Start / stop / restart, and the LAN opt-in toggle
 ├── config/
-│   └── config.py           # All settings — change brain device here
-├── core/
-│   ├── jarvis.py           # Brain — GPT primary, Claude fallback
-│   └── personality.py      # How Jarvis speaks and thinks
-├── memory/
-│   ├── memory.py           # SQLite memory system
-│   └── jarvis.db           # Your personal memory (auto-created)
-├── voice/
-│   ├── listener.py         # Whisper speech-to-text
-│   └── speaker.py          # ElevenLabs / Mac TTS
-├── agents/
-│   └── mac_agent.py        # Mac computer control
-├── tools/                  # Integrations (Gmail, Calendar etc — Phase 2+)
-├── .env                    # Your API keys (never commit this)
-└── requirements.txt        # Dependencies
+│   └── config.py              # All settings — models, hosts, feature flags
+├── core/                      # Reasoning loop, planning, orchestration
+├── memory/                    # SQLite short-term memory + semantic memory (Mem0)
+├── voice/                     # Deepgram STT, ElevenLabs / Mac TTS, wake word
+├── agents/                    # Mac control, the control agent, self-coder
+├── tools/                     # Gmail, Calendar, browser-use, research, macros
+├── web/                       # FastAPI server + local HUD (React frontend)
+├── mac_bridge/                # Objective-C helper — global hotkeys, screen capture
+├── prompts/                   # Externalized prompt files (e.g. the control agent)
+├── scripts/                   # Build/install helpers and diagnostic probes
+├── evals/                     # Eval harness, golden set, benchmarks
+├── infra/                     # Optional self-hosted services (Langfuse tracing)
+├── docs/                      # Design notes and specs, plus implementation-notes/
+├── tests/                     # Test suite
+├── .env.example               # Copy to .env and fill in your own keys
+└── requirements*.txt          # Dependencies (some isolated per-feature venvs)
 ```
 
 ---
 
-## Model routing
+## Quick start
 
-Jarvis is GPT-first across conversation, self-coding, classifiers, vision,
-research, semantic memory, browser-use, and desktop Computer Use. The default
-tiers are `gpt-5.6-sol`, `gpt-5.6-terra`, and `gpt-5.6-luna`. Matching Claude
-models are retained only as automatic fallbacks.
+### 1. Clone and set up
 
-Set `JARVIS_LLM_PROVIDER=anthropic` for an emergency global rollback. The older
-`JARVIS_BRAIN_PROVIDER` and `JARVIS_SELF_CODER_PROVIDER` switches remain as
-narrow compatibility overrides.
-
-See [docs/gpt-first-validation.md](docs/gpt-first-validation.md) for the live
-validation checklist to run after adding OpenAI credits.
-
----
-
-## Migrating to PC Later
-
-When you're ready to move Jarvis to your Windows PC:
-
-1. Copy the `jarvis/` folder to your PC
-2. Copy `memory/jarvis.db` (your memories move with you)
-3. Change one line in `config/config.py`:
-```python
-JARVIS_BRAIN = "windows"  # was "mac"
+```bash
+git clone <this-repo-url> jarvis
+cd jarvis
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
-4. Run `python main.py` on your PC
 
-That's it. Jarvis picks up exactly where it left off.
+Some features (browser agent, deep research) run in their own isolated virtual
+environments — check the relevant `requirements-*.txt` files if you want those
+enabled.
+
+### 2. Configure your environment
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env` with your own API keys — at minimum `ANTHROPIC_API_KEY`. Gmail
+and Calendar require a Google Cloud OAuth client (see below); voice requires
+Deepgram and ElevenLabs keys.
+
+### 3. Google OAuth setup (for Gmail + Calendar)
+
+1. Create an OAuth 2.0 Client ID (Desktop app type) in the
+   [Google Cloud Console](https://console.cloud.google.com/apis/credentials).
+2. Download the credentials JSON and save it as `config/google_credentials.json`.
+3. Run `python tools/auth_google.py` and complete the consent flow in your
+   browser — this generates `config/google_token.json`.
+
+Both of these files are gitignored and should never be committed.
+
+### 4. Run Jarvis
+
+```bash
+./jarvis_ctl.sh restart
+```
+
+This starts the FastAPI backend and (on macOS) an accompanying Mac bridge
+process. By default it binds to `127.0.0.1` only. To expose it on your local
+network, use `./jarvis_ctl.sh lan on` — this is an explicit opt-in, not the
+default.
 
 ---
 
-## Phases
+## Security notes
 
-| Phase | Feature | Status |
-|-------|---------|--------|
-| 1 | Core brain + memory + voice | ✅ Built |
-| 2 | Gmail + Calendar | 🔜 Next |
-| 3 | Web research + briefings | 🔜 |
-| 4 | Full Mac control | 🔜 |
-| 5 | iPhone app | 🔜 |
-| 6 | CarPlay | 🔜 |
-| 7 | Phone data access | 🔜 |
-| 8 | Net worth + Excel | 🔜 |
-| 9 | PC control + migration | 🔜 |
-| 10 | Financial tools | 🔒 Locked |
+- Jarvis defaults to loopback-only (`127.0.0.1`) — it does not expose itself
+  to your LAN unless you explicitly turn that on.
+- All destructive or sensitive actions (sending email, running Mac automation
+  macros, self-modifying code) go through a unified approval gate.
+- Never commit `.env`, `config/google_credentials.json`,
+  `config/google_token.json`, `config/.spotify_cache`, or anything under
+  `memory/` — these are all gitignored by default. If you fork this project,
+  double-check your own `.gitignore` before your first commit.
 
 ---
 
-## Getting Your ElevenLabs Voice ID
+## Status
 
-1. Go to elevenlabs.io
-2. Browse voices or clone your own
-3. Click a voice → copy the Voice ID
-4. Paste into your `.env` as `ELEVENLABS_VOICE_ID`
-
-Recommended voice for Jarvis feel: **Adam** or **Daniel** (British, calm)
+This is an actively evolving personal project, not a polished consumer
+product. Expect rough edges, in-progress features, and architecture that's
+still being refined. Contributions, forks, and issues are welcome, but there's
+no stability guarantee on internal APIs yet.
