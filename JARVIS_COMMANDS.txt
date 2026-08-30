@@ -1,0 +1,72 @@
+JARVIS CONTROL COMMANDS
+=======================
+
+START
+-----
+~/Documents/jarvis/jarvis_ctl.sh start
+
+STOP (until next reboot)
+------------------------
+~/Documents/jarvis/jarvis_ctl.sh stop
+
+RESTART (after code changes)
+-----------------------------
+~/Documents/jarvis/jarvis_ctl.sh restart
+
+STATUS (is it running?)
+-----------------------
+~/Documents/jarvis/jarvis_ctl.sh status
+
+LAN ACCESS (phone / other devices on your wifi)
+-----------------------------------------------
+~/Documents/jarvis/jarvis_ctl.sh lan status    (check — changes nothing)
+~/Documents/jarvis/jarvis_ctl.sh lan on        (allow LAN access, restarts)
+~/Documents/jarvis/jarvis_ctl.sh lan off       (loopback only, restarts)
+
+LAN ON binds the server to 0.0.0.0, so anything on the same wifi can reach
+port 8000. The only thing protecting it is the JARVIS_API_TOKEN shared secret
+(sent as the X-Jarvis-Token header). That is fine on your home network.
+
+SWITCH IT OFF BEFORE JOINING AN UNTRUSTED NETWORK — coffee shop, hotel,
+conference, a friend's place. The setting persists across reboots (launchd
+RunAtLoad), so it stays on until you turn it off.
+
+The mobile app needs LAN ON to work at all. It also needs
+EXPO_PUBLIC_JARVIS_HOST in jarvis-mobile/.env.local set to this Mac's LAN IP.
+
+"lan status" reports two things: what the config SAYS, and what the server is
+actually bound to right now. If they disagree it tells you so — that means the
+plist was changed without a restart, and the running server still has the old
+setting. Trust the "Listening:" line; it is what the kernel actually has.
+
+LIVE LOGS
+---------
+~/Documents/jarvis/jarvis_ctl.sh logs
+
+ERROR LOGS
+----------
+~/Documents/jarvis/jarvis_ctl.sh errors
+
+
+OPEN JARVIS IN BROWSER
+-----------------------
+http://localhost:8000
+
+
+NOTES
+-----
+- Jarvis starts automatically on every reboot
+- "stop" pauses it until you "start" again or reboot
+- To permanently disable auto-start:
+    ~/Documents/jarvis/jarvis_ctl.sh stop
+    rm ~/Library/LaunchAgents/com.jarvis.assistant.plist
+
+- To re-enable auto-start after permanently disabling:
+    cp ~/Documents/jarvis/com.jarvis.assistant.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.jarvis.assistant.plist
+
+
+cd ~/Documents/jarvis
+git add -A
+git commit -m "feat: Claude→ElevenLabs streaming pipeline, ~60% latency reduction"
+git push origin main

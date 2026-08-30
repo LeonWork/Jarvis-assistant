@@ -1,0 +1,22 @@
+# Isolated environment for the deep-research agent
+# (tools/gpt_researcher_daemon.py, driven by tools/gpt_research_client.py).
+#
+# gpt-researcher pulls the entire LangChain 1.0 + litellm stack (~180 packages)
+# and pins numpy<2.3.0, which conflicts with the main app's numpy 2.4.6 (numba,
+# whisper). It MUST live in its own virtualenv and is driven as a one-shot
+# subprocess. Do NOT install this into the main .venv — it will downgrade numpy
+# and drag the whole LangChain stack into the core interpreter.
+#
+# Rebuild:
+#   python3 -m venv .venv-gptresearcher
+#   .venv-gptresearcher/bin/pip install -r requirements-gptresearcher.txt
+#
+# LLM routing is configured at runtime by tools/gpt_research_client.py via env
+# vars (FAST_LLM/SMART_LLM = claude-sonnet-4-6, STRATEGIC_LLM = claude-opus-4-8,
+# EMBEDDING = openai:text-embedding-3-small, RETRIEVER = duckduckgo). It reads
+# ANTHROPIC_API_KEY / OPENAI_API_KEY from the inherited environment.
+
+gpt-researcher==0.15.1
+langchain-anthropic     # anthropic provider (optional extra, not in base deps)
+ddgs                    # DuckDuckGo retriever backend (base deps ship the old
+                        # duckduckgo-search; the retriever imports `ddgs`)

@@ -1,0 +1,92 @@
+# JARVIS DEPENDENCIES
+# Install with: pip install -r requirements.txt
+
+# Core
+anthropic>=0.40.0
+openai>=2.44.0
+# Claude Agent SDK — in-process MCP tools + hooks for the self-coder loop's
+# (in-progress) migration off its hand-rolled tool loop. Deps are a strict subset
+# of the existing stack (mcp was already transitive), so it lives in the main venv,
+# no isolation needed. See agents/sdk_bridge.py.
+claude-agent-sdk>=0.2.110
+python-dotenv>=1.0.0
+requests>=2.31.0
+
+# Web search backend for tools/research.py (config.SEARCH_BACKEND="ddgs").
+# No API key and no account — the only search path that works at $0 Anthropic
+# credits. Unofficial DuckDuckGo client, so expect occasional rate limits; the
+# caller degrades to an honest "search unavailable" rather than guessing.
+ddgs>=9.14.0
+fastapi>=0.110.0
+uvicorn>=0.27.0
+
+# Voice Input (Deepgram streaming STT — always-listening pipeline)
+deepgram-sdk>=7.0.0   # v7 = listen.v2 / Flux. v1 API (LiveOptions, LiveTranscriptionEvents) is GONE.
+pyaudio>=0.2.14
+numpy>=1.24.0
+
+# Silero VAD — neural speech/non-speech confirmation on the barge-in path so loud
+# non-speech (TV/music) can't interrupt Jarvis's TTS. MIT, ~2MB bundled model,
+# sub-1ms/chunk on CPU. Runs on the already-installed torch.
+silero-vad>=6.2.0
+
+# Whisper still used for iPhone /api/transcribe + legacy voice/wake_word.py
+openai-whisper>=20231117
+
+# Voice Output
+pygame>=2.5.0
+
+# Mac Control
+pyautogui>=0.9.54
+psutil>=5.9.0
+appscript>=1.2.2
+# Macro recorder: global click/keystroke capture via Quartz event taps,
+# frontmost-app context via AppKit. Needs Accessibility permission at runtime.
+pyobjc-framework-Quartz>=10.0
+pyobjc-framework-Cocoa>=10.0
+
+# Browser Automation (Phase 3+)
+# After install: python3 -m playwright install chromium
+playwright>=1.40.0
+
+# Database
+# sqlite3 is built into Python — no install needed
+
+# Google APIs (Gmail + Calendar)
+google-auth>=2.28.0
+google-auth-httplib2>=0.2.0
+google-auth-oauthlib>=1.2.0
+google-api-python-client>=2.120.0
+
+# Utilities
+aiofiles>=23.2.1
+pydantic>=2.5.0
+httpx>=0.26.0
+
+# Semantic memory (Phase 1 — additive, memory/semantic_memory.py)
+# Mem0 with a local-only stack: claude-sonnet-4-6 for fact extraction (ANTHROPIC_API_KEY),
+# fastembed (BAAI/bge-small-en-v1.5, local ONNX) for embeddings — no OpenAI key needed —
+# and an embedded on-disk Qdrant vector store. Installs cleanly into the main venv
+# (numpy 2.4.x satisfies both, unlike gpt-researcher which needed isolation).
+mem0ai>=2.0.12
+fastembed>=0.8.0
+
+# Semantic intent routing (core/intent_router.py, Foundation Queue #2) —
+# aurelio-labs semantic-router HybridRouter: FastEmbed dense (reuses the same
+# BAAI/bge-small-en-v1.5 ONNX model Mem0 caches) + local BM25 sparse. Sits
+# between the keyword tables and the Haiku intent classifier on both pipelines.
+# NOTE: pulls litellm and moves openai forward (2.16→2.44 at install time);
+# also pins aiofiles down to 24.x — both verified compatible in-service.
+semantic-router>=0.1.15
+
+# Guardrails / security scanning (core/guardrails.py) — WARN-mode secret detection.
+# bc-detect-secrets is LLM Guard's exact Secrets engine, pure-Python and 3.13-clean,
+# used in-process. The full llm-guard package pins python<3.13 (and its Presidio/spaCy
+# PII path won't build on arm64 3.13), so it is NOT installed here; the PII/Anonymize
+# scanner is deferred to an isolated py3.12 daemon.
+bc-detect-secrets>=1.5.47
+
+# DBOS-driven workflow execution (tools/workflow_dbos.py) — durable execution +
+# crash recovery engine for the workflow engine's "dbos" mode. Own SQLite system
+# db (memory/jarvis_dbos.db), pinned application_version (see module docstring).
+dbos>=2.26.0

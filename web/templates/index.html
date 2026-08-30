@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S — Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060b0f;
+    --accent:#35d6f2;     /* cyan */
+    --accent2:#5cf0c8;    /* green */
+    --warning:#ffb454;
+    --danger:#ff5d6c;
+    --t0:#dff2f8;         /* brightest text */
+    --t1:#cfe4ec;
+    --t2:#9fc4d0;
+    --t3:#7fa3b0;
+    --t4:#6f9aa8;
+    --dim:#5a7f8b;
+    --border:rgba(124,196,223,0.13);
+    --border-soft:rgba(124,196,223,0.08);
+    --panel:linear-gradient(180deg,rgba(124,196,223,0.04),rgba(124,196,223,0.01));
+    --mono:'JetBrains Mono',monospace;
+    --head:'Rajdhani',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:'Space Grotesk',sans-serif;color:var(--t1);-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-thumb{background:rgba(53,214,242,0.25);border-radius:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+  input{font-family:inherit}
+  input:focus{outline:none}
+  button{font-family:inherit}
+  @keyframes jblink{0%,100%{opacity:1}50%{opacity:.25}}
+  @keyframes jrise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes jscan{from{transform:translateY(-100%)}to{transform:translateY(2400%)}}
+
+  /* ── decorative background layers ── */
+  .bg-grad{position:fixed;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 38%,rgba(20,40,52,0.55),transparent 70%),var(--bg)}
+  #particles{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.9}
+  .bg-grid{position:fixed;inset:0;z-index:1;pointer-events:none;
+    background-image:linear-gradient(rgba(124,196,223,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(124,196,223,0.025) 1px,transparent 1px);
+    background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 45%,#000 25%,transparent 78%)}
+  .bg-scan{position:fixed;left:0;right:0;height:2px;z-index:2;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(53,214,242,0.07),transparent);animation:jscan 9s linear infinite}
+  .bg-vig{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 200px rgba(0,0,0,0.55)}
+
+  /* ── app grid (layout A = GRID, layout B = OPERATOR) ── */
+  .app{position:fixed;inset:0;z-index:10;display:grid;
+    grid-template-columns:300px 1fr 360px;
+    grid-template-rows:58px 50px 1fr 32px;
+    grid-template-areas:"hd hd hd" "md md md" "lf ct rt" "ft ft ft";}
+  .app[data-layout="b"]{
+    grid-template-columns:92px 1fr 360px;
+    grid-template-rows:58px auto 1fr 32px;
+    grid-template-areas:"md hd hd" "md lf lf" "md ct rt" "md ft ft";}
+
+  /* ── header ── */
+  header{grid-area:hd;display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+    border-bottom:1px solid rgba(124,196,223,0.1);background:rgba(8,14,19,0.55);backdrop-filter:blur(12px)}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand-mark{position:relative;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+  .brand-mark .r1{position:absolute;inset:0;border:1px solid rgba(53,214,242,0.5);border-radius:50%}
+  .brand-mark .r2{position:absolute;inset:5px;border:1px solid rgba(92,240,200,0.35);border-radius:50%}
+  .brand-mark .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .brand-name{font-family:var(--head);font-weight:700;font-size:19px;letter-spacing:7px;color:var(--t0);line-height:1}
+  .brand-sub{font-family:var(--mono);font-size:7.5px;letter-spacing:2.5px;color:var(--dim);margin-top:2px}
+  .hdr-mid{display:flex;align-items:center;gap:18px;font-family:var(--mono);font-size:10px;letter-spacing:1.5px;color:var(--dim)}
+  .hdr-mid .sep{width:1px;height:14px;background:rgba(124,196,223,0.15)}
+  .hdr-right{display:flex;align-items:center;gap:16px}
+  .layout-tabs{display:flex;background:rgba(124,196,223,0.04);border:1px solid rgba(124,196,223,0.12);border-radius:6px;overflow:hidden}
+  .layout-tabs button{font-family:var(--head);font-weight:600;font-size:10px;letter-spacing:2px;padding:7px 13px;cursor:pointer;border:none;transition:all .15s;background:transparent;color:var(--dim)}
+  .layout-tabs button.on{background:rgba(53,214,242,0.16);color:var(--accent)}
+  .status-pill{display:flex;align-items:center;gap:7px}
+  .status-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:jblink 2.4s infinite}
+  .status-pill .dot.live{background:var(--accent2);box-shadow:0 0 10px var(--accent2);animation:jblink .6s infinite}
+  .status-pill .dot.warn{background:var(--danger);box-shadow:0 0 10px var(--danger)}
+  .status-pill .lbl{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--t3)}
+  .clock{text-align:right}
+  .clock .t{font-family:var(--mono);font-size:15px;letter-spacing:2px;color:var(--t0);line-height:1}
+  .clock .d{font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--dim);margin-top:2px}
+
+  /* ── mode rail ── */
+  nav.rail{grid-area:md;background:rgba(8,14,19,0.4);display:flex;flex-direction:row;align-items:center;gap:9px;padding:0 16px;
+    border-top:1px solid var(--border-soft);border-bottom:1px solid var(--border-soft)}
+  .app[data-layout="b"] nav.rail{flex-direction:column;align-items:stretch;gap:8px;padding:14px 12px;
+    border-top:none;border-right:1px solid rgba(124,196,223,0.1);border-bottom:none}
+  .mode-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:7px;cursor:pointer;
+    font-family:var(--head);transition:all .18s;width:72px;height:36px;
+    border:1px solid rgba(124,196,223,0.08);color:var(--t4);background:transparent}
+  .app[data-layout="b"] .mode-btn{width:100%;height:54px}
+  .mode-btn .ic{font-size:15px;line-height:1}
+  .mode-btn .lb{font-size:8.5px;font-weight:600;letter-spacing:1.5px}
+  .mode-btn.on{border:1px solid rgba(53,214,242,0.6);color:var(--accent);background:rgba(53,214,242,0.09);box-shadow:0 0 16px rgba(53,214,242,0.14)}
+
+  /* ── left rail ── */
+  aside.left{grid-area:lf;display:flex;flex-direction:column;gap:12px;padding:16px;
+    border-right:1px solid rgba(124,196,223,0.1);background:rgba(8,14,19,0.4);overflow-y:auto;min-height:0}
+  .app[data-layout="b"] aside.left{flex-direction:row;gap:12px;padding:14px 16px 0;border-right:none;align-items:stretch;overflow:visible}
+  .panel{position:relative;border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:13px 14px;flex:none;min-width:0}
+  .app[data-layout="b"] aside.left .panel{flex:1 1 0}
+  .panel .topglow{position:absolute;top:0;left:14px;right:14px;height:1px;background:linear-gradient(90deg,transparent,rgba(53,214,242,0.45),transparent)}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .panel-title{font-family:var(--head);font-weight:600;font-size:11px;letter-spacing:2.5px;color:var(--t4)}
+  .panel-num{font-family:var(--mono);font-size:9px;color:var(--accent);opacity:.6}
+
+  .ring-wrap{display:flex;gap:14px;margin-bottom:14px}
+  .ring{position:relative;width:60px;height:60px;flex:none}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .ctr .v{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--t0)}
+  .ring .ctr .l{font-size:7px;letter-spacing:1px;color:var(--dim)}
+  .bars{flex:1;display:flex;flex-direction:column;justify-content:center;gap:9px}
+  .barrow .lbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--t3);margin-bottom:4px}
+  .bartrack{height:4px;border-radius:3px;background:rgba(124,196,223,0.1);overflow:hidden}
+  .barfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+  .stat-cells{display:flex;gap:8px;font-family:var(--mono)}
+  .stat-cell{flex:1;border:1px solid rgba(124,196,223,0.1);border-radius:5px;padding:7px 9px}
+  .stat-cell .k{font-size:8px;letter-spacing:1px;color:var(--dim)}
+  .stat-cell .v{font-size:13px;color:var(--t2);margin-top:2px}
+  .stat-cell .v small{font-size:8px;color:var(--dim)}
+
+  .env-temp{display:flex;align-items:flex-start;gap:2px;margin-top:3px}
+  .env-temp .n{font-family:var(--head);font-weight:600;font-size:34px;line-height:.9;color:var(--t0)}
+  .env-temp .u{font-size:14px;color:var(--t2);margin-top:3px}
+
+  .np{display:flex;align-items:center;gap:11px}
+  .np-art{width:42px;height:42px;flex:none;border-radius:5px;background:linear-gradient(135deg,#0e2630,#163a44);border:1px solid rgba(124,196,223,0.15);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--accent2)}
+  .np-meta{flex:1;min-width:0}
+  .np-title{font-size:12px;font-weight:500;color:var(--t0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-artist{font-size:10px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ── center ── */
+  main{grid-area:ct;display:flex;flex-direction:column;min-height:0;padding:18px 22px}
+  .reactor-row{display:flex;align-items:center;gap:20px}
+  .reactor-box{position:relative;width:150px;height:150px;flex:none}
+  .app[data-layout="b"] .reactor-box{width:108px;height:108px}
+  #reactor{position:absolute;inset:0;width:100%;height:100%}
+  .reactor-meta{flex:1;min-width:0}
+  .reactor-status{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--accent);margin-bottom:6px}
+  .reactor-headline{font-family:var(--head);font-weight:500;font-size:22px;line-height:1.2;color:var(--t0);text-wrap:balance}
+  .chips{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;color:var(--t3);border:1px solid rgba(124,196,223,0.14);border-radius:20px;padding:4px 11px}
+  .chip.off{color:var(--dim);opacity:.5}
+  .chip .ok{color:var(--accent2)}
+  .chip .no{color:var(--danger)}
+
+  .convo-wrap{flex:1;min-height:0;margin-top:16px;border:1px solid rgba(124,196,223,0.1);border-radius:9px;
+    background:linear-gradient(180deg,rgba(124,196,223,0.035),rgba(124,196,223,0.008));display:flex;flex-direction:column;overflow:hidden}
+  .convo-head{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;border-bottom:1px solid var(--border-soft)}
+  .convo-head .r{font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--dim)}
+  .convo{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:13px}
+  .turn{display:flex;flex-direction:column;gap:4px;max-width:82%;animation:jrise .3s ease}
+  .turn.user{align-self:flex-end;align-items:flex-end}
+  .turn.jarvis{align-self:flex-start;align-items:flex-start}
+  .turn .who{font-family:var(--mono);font-size:8px;letter-spacing:2px}
+  .turn.user .who{color:var(--dim)}
+  .turn.jarvis .who{color:var(--accent)}
+  .bubble{font-size:13px;line-height:1.5;padding:10px 13px}
+  .turn.user .bubble{color:var(--t1);background:rgba(124,196,223,0.07);border:1px solid rgba(124,196,223,0.12);border-radius:11px 11px 3px 11px}
+  .turn.jarvis .bubble{color:var(--t0);line-height:1.55;background:linear-gradient(180deg,rgba(53,214,242,0.1),rgba(53,214,242,0.04));border:1px solid rgba(53,214,242,0.22);border-radius:11px 11px 11px 3px}
+  .bubble strong{color:var(--accent)}
+  .typing{display:none;align-self:flex-start;gap:5px;padding:6px 0}
+  .typing.on{display:flex}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:jblink 1s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}
+  .typing span:nth-child(3){animation-delay:.4s}
+
+  .cmdbar{display:flex;align-items:center;gap:11px;margin-top:14px}
+  .mic{width:46px;height:46px;flex:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;
+    border:1px solid rgba(124,196,223,0.2);background:rgba(124,196,223,0.05);color:var(--t2);font-size:16px}
+  .mic.live{border:1px solid rgba(92,240,200,0.7);background:rgba(92,240,200,0.14);color:var(--accent2);box-shadow:0 0 22px rgba(92,240,200,0.3)}
+  .mic.muted{border:1px solid rgba(255,93,108,0.7);background:rgba(255,93,108,0.12);color:var(--danger);box-shadow:none}
+  .cmd-input{flex:1;display:flex;align-items:center;gap:10px;border:1px solid rgba(124,196,223,0.16);border-radius:9px;background:rgba(124,196,223,0.04);padding:0 14px;height:46px}
+  .cmd-input .pr{font-family:var(--mono);font-size:13px;color:var(--accent)}
+  .cmd-input input{flex:1;background:transparent;border:none;color:var(--t0);font-size:13px;letter-spacing:.3px}
+  .kbd{font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--dim);border:1px solid rgba(124,196,223,0.14);border-radius:4px;padding:2px 6px}
+  .send-btn{width:46px;height:46px;flex:none;border:1px solid rgba(53,214,242,0.4);border-radius:9px;background:rgba(53,214,242,0.1);color:var(--accent);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+  /* ── right rail ── */
+  aside.right{grid-area:rt;display:flex;flex-direction:column;gap:12px;padding:16px;border-left:1px solid rgba(124,196,223,0.1);background:rgba(8,14,19,0.4);overflow-y:auto;min-height:0}
+  .rsec{border:1px solid var(--border);border-radius:8px;background:var(--panel);padding:13px 14px;position:relative;flex:none}
+  .ctx-sec{border:1px solid rgba(53,214,242,0.22);background:linear-gradient(180deg,rgba(53,214,242,0.06),rgba(53,214,242,0.015));box-shadow:0 0 24px rgba(53,214,242,0.06)}
+  .agenda{display:flex;flex-direction:column;gap:10px}
+  .agenda-row{display:flex;align-items:center;gap:11px}
+  .agenda-row .ti{font-family:var(--mono);font-size:11px;color:var(--accent);width:46px;flex:none}
+  .agenda-row .d{width:5px;height:5px;border-radius:50%;background:var(--accent2);flex:none;box-shadow:0 0 6px rgba(92,240,200,.7)}
+  .agenda-row .tt{flex:1;font-size:12px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .agenda-row .tag{font-family:var(--mono);font-size:7px;letter-spacing:1px;color:var(--dim);border:1px solid rgba(124,196,223,0.14);border-radius:3px;padding:2px 5px}
+  .empty{color:var(--dim);font-size:11px;line-height:1.4}
+
+  .ctx-title{font-family:var(--head);font-weight:700;font-size:11px;letter-spacing:2.5px;color:var(--accent)}
+  .ctx-active{font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--accent2)}
+  .ctx-block{display:none}
+  .ctx-block.on{display:block}
+  .ctx-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--t3);margin-bottom:6px}
+  .ctx-line{font-size:13px;line-height:1.4;color:var(--t0);margin-bottom:13px}
+  .ctx-stats{display:flex;gap:8px}
+  .ctx-stat{flex:1;text-align:center;border:1px solid rgba(124,196,223,0.12);border-radius:6px;padding:9px 0}
+  .ctx-stat .n{font-family:var(--mono);font-size:18px}
+  .ctx-stat .k{font-size:8px;letter-spacing:1px;color:var(--dim)}
+  .prog{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+  .prog .track{flex:1;height:6px;border-radius:4px;background:rgba(124,196,223,0.12);overflow:hidden}
+  .prog .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .5s}
+  .prog .pct{font-family:var(--mono);font-size:13px;color:var(--accent)}
+  .sub-list{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+  .meta-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--dim);border-top:1px solid rgba(124,196,223,0.1);padding-top:10px}
+  .meta-row b{color:var(--t2);font-weight:400}
+  .task-list{display:flex;flex-direction:column;gap:8px;margin-bottom:13px}
+  .task-row{display:flex;align-items:center;gap:9px;font-size:11px;color:var(--t1)}
+  .task-box{width:13px;height:13px;border-radius:3px;flex:none;border:1px solid rgba(124,196,223,0.25)}
+  .task-box.on{border:1px solid var(--accent);background:rgba(53,214,242,0.2)}
+  .proposal{border:1px solid rgba(255,180,84,0.3);border-radius:6px;background:rgba(255,180,84,0.06);padding:9px 11px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .proposal .k{font-size:8px;letter-spacing:1px;color:var(--warning)}
+  .proposal .t{font-size:11px;color:var(--t0);margin-top:2px}
+  .pill-btn{font-family:var(--head);font-weight:600;letter-spacing:1.5px;border-radius:6px;cursor:pointer;font-size:11px;padding:8px 12px}
+  .pill-approve{border:1px solid rgba(92,240,200,.4);background:rgba(92,240,200,0.08);color:var(--accent2)}
+
+  .codelog{border-radius:6px;background:rgba(4,9,12,0.6);border:1px solid rgba(124,196,223,0.1);padding:9px 11px;font-family:var(--mono);font-size:9.5px;line-height:1.7;color:var(--t4);max-height:120px;overflow-y:auto}
+  .filelist{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .filerow{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10px;color:var(--t2)}
+  .filebadge{font-family:var(--mono);width:15px;text-align:center;border-radius:3px;font-size:9px;flex:none}
+
+  .msg-draft{border:1px solid rgba(124,196,223,0.12);border-radius:7px;background:rgba(4,9,12,0.5);padding:11px 12px;margin-bottom:12px}
+  .msg-draft .to{font-family:var(--mono);font-size:10px;color:var(--t3);margin-bottom:7px}
+  .msg-draft .body{font-size:13px;line-height:1.4;color:var(--t0)}
+  .twobtn{display:flex;gap:8px}
+  .twobtn button{flex:1;border-radius:6px;font-family:var(--head);font-weight:600;font-size:11px;letter-spacing:1.5px;padding:9px 0;cursor:pointer}
+  .btn-send{border:1px solid rgba(92,240,200,.4);background:rgba(92,240,200,0.08);color:var(--accent2)}
+  .btn-edit{border:1px solid rgba(124,196,223,.2);background:transparent;color:var(--t2)}
+
+  .focus-ring{position:relative;width:128px;height:128px;margin:4px auto 12px}
+  .focus-ring svg{transform:rotate(-90deg)}
+  .focus-ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .focus-ring .ctr .t{font-family:var(--mono);font-size:26px;font-weight:600;color:var(--t0)}
+  .focus-ring .ctr .l{font-size:8px;letter-spacing:2px;color:var(--dim);margin-top:2px}
+
+  .activity-sec{flex:1;min-height:120px;display:flex;flex-direction:column}
+  .activity{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .act-row{display:flex;gap:11px;align-items:flex-start}
+  .act-row .ti{font-family:var(--mono);font-size:9px;color:var(--dim);width:54px;flex:none;padding-top:1px}
+  .act-row .d{width:5px;height:5px;border-radius:50%;background:rgba(53,214,242,0.7);flex:none;margin-top:4px}
+  .act-row .tx{flex:1;font-size:11px;color:var(--t2);line-height:1.4}
+
+  /* ── footer ── */
+  footer{grid-area:ft;display:flex;align-items:center;justify-content:space-between;padding:0 22px;
+    border-top:1px solid rgba(124,196,223,0.1);background:rgba(8,14,19,0.55);font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--dim);backdrop-filter:blur(12px)}
+  footer .mid{color:var(--t4)}
+
+  /* ── confirm overlay ── */
+  .confirm{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(3,6,9,0.7);backdrop-filter:blur(4px)}
+  .confirm.show{display:flex}
+  .confirm-box{width:min(420px,90vw);border:1px solid rgba(53,214,242,0.3);border-radius:12px;background:linear-gradient(180deg,#0a1318,#070d11);padding:22px;box-shadow:0 0 40px rgba(53,214,242,0.12)}
+  .confirm-box .h{font-family:var(--head);font-weight:600;letter-spacing:2px;color:var(--warning);font-size:12px;margin-bottom:10px}
+  .confirm-box .m{font-size:14px;color:var(--t0);line-height:1.5;margin-bottom:18px}
+  .confirm-box .row{display:flex;gap:10px}
+</style>
+</head>
+<body>
+  <div class="bg-grad"></div>
+  <canvas id="particles"></canvas>
+  <div class="bg-grid"></div>
+  <div class="bg-scan"></div>
+  <div class="bg-vig"></div>
+
+  <div class="app" id="app" data-layout="a">
+
+    <!-- HEADER -->
+    <header>
+      <div class="brand">
+        <div class="brand-mark"><div class="r1"></div><div class="r2"></div><div class="dot"></div></div>
+        <div>
+          <div class="brand-name">J.A.R.V.I.S</div>
+          <div class="brand-sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+        </div>
+      </div>
+      <div class="hdr-mid">
+        <div style="display:flex;align-items:center;gap:7px"><span style="color:var(--t4)">MODE</span><span id="hdr-mode" style="color:var(--accent);font-weight:600">IDLE</span></div>
+        <div class="sep"></div>
+        <div>LATENCY <span id="hdr-latency" style="color:var(--t2)">—</span></div>
+        <div class="sep"></div>
+        <div>MODEL <span id="hdr-model" style="color:var(--t2)">—</span></div>
+      </div>
+      <div class="hdr-right">
+        <div class="layout-tabs">
+          <button id="tab-a" class="on" onclick="setLayout('a')">GRID</button>
+          <button id="tab-b" onclick="setLayout('b')">OPERATOR</button>
+        </div>
+        <div class="status-pill">
+          <span class="dot" id="status-dot"></span>
+          <span class="lbl" id="status-txt">CONNECTING</span>
+        </div>
+        <div class="clock">
+          <div class="t" id="clock">--:--:--</div>
+          <div class="d" id="hdr-date"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MODE RAIL -->
+    <nav class="rail" id="rail"></nav>
+
+    <!-- LEFT RAIL -->
+    <aside class="left">
+      <!-- VITALS -->
+      <section class="panel">
+        <div class="topglow"></div>
+        <div class="panel-head"><span class="panel-title">SYSTEM VITALS</span><span class="panel-num">01</span></div>
+        <div class="ring-wrap">
+          <div class="ring">
+            <svg width="60" height="60" viewBox="0 0 60 60">
+              <circle cx="30" cy="30" r="25" fill="none" stroke="rgba(124,196,223,0.12)" stroke-width="4"></circle>
+              <circle id="cpu-ring" cx="30" cy="30" r="25" fill="none" stroke="#35d6f2" stroke-width="4" stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157" style="filter:drop-shadow(0 0 4px rgba(53,214,242,.6));transition:stroke-dashoffset .6s ease"></circle>
+            </svg>
+            <div class="ctr"><span class="v" id="cpu-val">—</span><span class="l">CPU %</span></div>
+          </div>
+          <div class="bars">
+            <div class="barrow">
+              <div class="lbl"><span>MEMORY</span><span id="ram-val" style="color:var(--t2)">—</span></div>
+              <div class="bartrack"><div class="barfill" id="ram-bar" style="width:0%"></div></div>
+            </div>
+            <div class="barrow">
+              <div class="lbl"><span>BATTERY</span><span id="bat-val" style="color:var(--accent2)">—</span></div>
+              <div class="bartrack"><div class="barfill" id="bat-bar" style="width:0%;background:linear-gradient(90deg,#5cf0c8,#8af0d0)"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-cells">
+          <div class="stat-cell"><div class="k">DISK</div><div class="v"><span id="disk-val">—</span><small> used</small></div></div>
+          <div class="stat-cell"><div class="k">SESSION TOK</div><div class="v"><span id="tok-val">—</span></div></div>
+        </div>
+      </section>
+
+      <!-- ENVIRONMENT -->
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">ENVIRONMENT</span><span class="panel-num">02</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--t3)">CALGARY, AB</div>
+            <div class="env-temp"><span class="n" id="weather-temp">—</span><span class="u">°C</span></div>
+            <div style="font-size:11px;color:var(--t3);margin-top:3px" id="weather-desc">—</div>
+          </div>
+          <div style="text-align:right;font-family:var(--head);font-size:30px;color:var(--accent);opacity:.5" id="weather-glyph">◌</div>
+        </div>
+      </section>
+
+      <!-- NOW PLAYING -->
+      <section class="panel">
+        <div class="panel-head"><span class="panel-title">NOW PLAYING</span><span style="font-family:var(--mono);font-size:8px;letter-spacing:1px;color:var(--accent2)" id="np-source">● SPOTIFY</span></div>
+        <div class="np">
+          <div class="np-art">♪</div>
+          <div class="np-meta">
+            <div class="np-title" id="np-title">Nothing playing</div>
+            <div class="np-artist" id="np-artist">—</div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- CENTER -->
+    <main>
+      <div class="reactor-row">
+        <div class="reactor-box"><canvas id="reactor"></canvas></div>
+        <div class="reactor-meta">
+          <div class="reactor-status" id="reactor-status">STANDING BY</div>
+          <div class="reactor-headline" id="headline">Connecting to the core…</div>
+          <div class="chips" id="chips">
+            <span class="chip" data-chip="gmail">GMAIL <span class="ok">✓</span></span>
+            <span class="chip" data-chip="calendar">CALENDAR <span class="ok">✓</span></span>
+            <span class="chip" data-chip="mac">MAC <span class="ok">✓</span></span>
+            <span class="chip" data-chip="browser">BROWSER <span class="ok">✓</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="convo-wrap">
+        <div class="convo-head"><span class="panel-title">CONVERSATION</span><span class="r">ENCRYPTED · LOCAL</span></div>
+        <div class="convo" id="convo">
+          <div class="typing" id="typing"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <div class="cmdbar">
+        <button class="mic live" id="mic" onclick="toggleMute()" title="Mute / unmute Jarvis">◉</button>
+        <div class="cmd-input">
+          <span class="pr">›</span>
+          <input id="cmd" placeholder="Ask Jarvis, or speak a command…" onkeydown="onKey(event)" autocomplete="off">
+          <span class="kbd" id="mic-hint">LIVE</span>
+        </div>
+        <button class="send-btn" onclick="submitCmd()">⏎</button>
+      </div>
+    </main>
+
+    <!-- RIGHT RAIL -->
+    <aside class="right">
+      <!-- TODAY -->
+      <section class="rsec">
+        <div class="panel-head"><span class="panel-title">TODAY</span><span class="panel-num">03</span></div>
+        <div class="agenda" id="agenda"><div class="empty">No events loaded.</div></div>
+      </section>
+
+      <!-- MODE CONTEXT -->
+      <section class="rsec ctx-sec">
+        <div class="topglow"></div>
+        <div class="panel-head"><span class="ctx-title" id="ctx-title">IDLE · STANDBY</span><span class="ctx-active">● ACTIVE</span></div>
+
+        <!-- idle -->
+        <div class="ctx-block on" data-ctx="idle">
+          <div class="ctx-label">NEXT MOVE</div>
+          <div class="ctx-line" id="idle-next">Standing by. Say "Jarvis" or type a command to begin.</div>
+          <div class="ctx-stats">
+            <div class="ctx-stat"><div class="n" style="color:var(--accent)" id="idle-missions">0</div><div class="k">MISSIONS</div></div>
+            <div class="ctx-stat"><div class="n" style="color:var(--accent2)" id="idle-tasks">0</div><div class="k">TASKS</div></div>
+            <div class="ctx-stat"><div class="n" style="color:var(--warning)" id="idle-urgent">0</div><div class="k">PROPOSALS</div></div>
+          </div>
+        </div>
+
+        <!-- research -->
+        <div class="ctx-block" data-ctx="research">
+          <div style="font-size:13px;font-weight:500;color:var(--t0);margin-bottom:11px" id="research-topic">Researching…</div>
+          <div class="prog"><div class="track"><div class="fill" id="research-bar" style="width:0%"></div></div><span class="pct" id="research-pct">0%</span></div>
+          <div class="sub-list" id="research-subtopics"></div>
+          <div class="meta-row"><span>COST <b id="research-cost">$0.0000</b></span><span>ELAPSED <b id="research-elapsed">0:00</b></span></div>
+        </div>
+
+        <!-- operator / business -->
+        <div class="ctx-block" data-ctx="business">
+          <div class="ctx-label">NEXT MOVE</div>
+          <div style="font-size:13px;font-weight:500;color:var(--t0);margin-bottom:12px" id="biz-next">Loading missions…</div>
+          <div class="task-list" id="biz-missions"></div>
+          <div id="biz-proposals"></div>
+        </div>
+
+        <!-- self-code -->
+        <div class="ctx-block" data-ctx="coding">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:11px"><div style="font-size:12px;color:var(--t0)">Self-coder working</div><span style="font-family:var(--mono);font-size:9px;color:var(--warning)" id="code-count">live</span></div>
+          <div class="codelog" id="codelog"><div>› awaiting self-coder output…</div></div>
+        </div>
+
+        <!-- music -->
+        <div class="ctx-block" data-ctx="music">
+          <div style="display:flex;align-items:center;gap:13px;margin-bottom:14px">
+            <div class="np-art" style="width:54px;height:54px;font-size:22px">♪</div>
+            <div><div style="font-size:14px;font-weight:500;color:var(--t0)" id="music-track">Nothing playing</div><div style="font-size:11px;color:var(--t3);margin-top:2px" id="music-artist">—</div></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:18px;font-size:18px;color:var(--t2)">
+            <span style="cursor:pointer" onclick="sendQuick('previous track')">⏮</span>
+            <span style="color:var(--accent);font-size:22px;cursor:pointer" id="music-pp" onclick="sendQuick('pause music')">⏸</span>
+            <span style="cursor:pointer" onclick="sendQuick('next track')">⏭</span>
+          </div>
+        </div>
+
+        <!-- messages -->
+        <div class="ctx-block" data-ctx="messages">
+          <div class="ctx-label" style="color:var(--warning)">DRAFT · AWAITING APPROVAL</div>
+          <div class="msg-draft">
+            <div class="to">TO: <span style="color:var(--t0)" id="msg-contact">—</span></div>
+            <div class="body" id="msg-draft">No draft pending.</div>
+          </div>
+          <div class="twobtn">
+            <button class="btn-send" onclick="sendQuick('send it')">SEND</button>
+            <button class="btn-edit" onclick="document.getElementById('cmd').focus()">EDIT</button>
+          </div>
+        </div>
+
+        <!-- focus -->
+        <div class="ctx-block" data-ctx="focus">
+          <div style="text-align:center">
+            <div class="focus-ring">
+              <svg width="128" height="128" viewBox="0 0 128 128">
+                <circle cx="64" cy="64" r="56" fill="none" stroke="rgba(124,196,223,0.12)" stroke-width="6"></circle>
+                <circle id="focus-ring" cx="64" cy="64" r="56" fill="none" stroke="#5cf0c8" stroke-width="6" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="0" style="filter:drop-shadow(0 0 6px rgba(92,240,200,.6));transition:stroke-dashoffset 1s linear"></circle>
+              </svg>
+              <div class="ctr"><div class="t" id="focus-time">00:00</div><div class="l">REMAINING</div></div>
+            </div>
+            <div style="font-size:12px;color:var(--t2)">Deep work · DND on</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACTIVITY -->
+      <section class="rsec activity-sec">
+        <div class="panel-head"><span class="panel-title">ACTIVITY</span><span class="panel-num">04</span></div>
+        <div class="activity" id="activity"></div>
+      </section>
+    </aside>
+
+    <!-- FOOTER -->
+    <footer>
+      <span id="ft-left">STANDING BY · IDLE MODE</span>
+      <span class="mid">ENTER to send · click the orb to mute · multi-client sync active</span>
+      <span>JARVIS · CORE v6.0 · MAC BRAIN</span>
+    </footer>
+  </div>
+
+  <!-- CONFIRM OVERLAY -->
+  <div class="confirm" id="confirm">
+    <div class="confirm-box">
+      <div class="h">CONFIRMATION REQUIRED</div>
+      <div class="m" id="confirm-msg"></div>
+      <div class="row">
+        <button class="pill-btn pill-approve" style="flex:1" onclick="doConfirm(true)">CONFIRM</button>
+        <button class="pill-btn btn-edit" style="flex:1;border:1px solid rgba(255,93,108,.4);color:var(--danger)" onclick="doConfirm(false)">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════
+let ws = null, connected = false, muted = false;
+let currentMode = 'idle', orbState = 'idle', layout = 'a';
+let pendingCmd = null;
+let _reqStart = 0, _lastJarvis = { content:'', t:0 }, _greeted = false;
+let focusEndTime = null, focusInterval = null;
+let researchStart = null, researchInterval = null;
+
+const MODES = [
+  { id:'idle',     label:'IDLE',      icon:'◎' },
+  { id:'research', label:'RESEARCH',  icon:'❖' },
+  { id:'business', label:'OPERATOR',  icon:'▣' },
+  { id:'coding',   label:'SELF-CODE', icon:'⌘' },
+  { id:'music',    label:'MUSIC',     icon:'♪' },
+  { id:'messages', label:'MESSAGES',  icon:'✉' },
+  { id:'focus',    label:'FOCUS',     icon:'◴' },
+];
+// Map every backend mode to one of the 7 console groups.
+const MODE_GROUP = {
+  idle:'idle', listening:'idle', speaking:'idle', calendar:'idle',
+  browser:'idle', vision:'idle',
+  research:'research',
+  business:'business', mission:'business', learning:'business',
+  coding:'coding',
+  music:'music',
+  messaging:'messages',
+  focus:'focus',
+};
+const CTX_TITLES = {
+  idle:'IDLE · STANDBY', research:'DEEP RESEARCH', business:'OPERATOR BRIEFING',
+  coding:'SELF-CODER', music:'MUSIC', messages:'iMESSAGE', focus:'FOCUS TIMER',
+};
+const HEADLINES = {
+  idle:'Standing by. All systems nominal — say "Jarvis" to begin.',
+  research:'Synthesising sources — research in progress.',
+  business:'Operator briefing ready. Review your missions and proposals.',
+  coding:'Self-coder is editing — patching capabilities live.',
+  music:'Playback control engaged on Spotify.',
+  messages:'Message drafted — awaiting your approval to send.',
+  focus:'Focus block running. Notifications muted; I\'ll guard the door.',
+};
+
+// ════════════════════════════════════════════════════════════════
+//  MODE RAIL
+// ════════════════════════════════════════════════════════════════
+function buildRail() {
+  const rail = document.getElementById('rail');
+  rail.innerHTML = '';
+  MODES.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'mode-btn' + (m.id === 'idle' ? ' on' : '');
+    b.dataset.mode = m.id;
+    b.innerHTML = `<span class="ic">${m.icon}</span><span class="lb">${m.label}</span>`;
+    // Clicking previews that mode's context panel locally (does not command Jarvis).
+    b.onclick = () => showCtxGroup(m.id);
+    rail.appendChild(b);
+  });
+}
+
+function highlightRail(group) {
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === group);
+  });
+}
+
+function showCtxGroup(group) {
+  document.querySelectorAll('.ctx-block').forEach(el => {
+    el.classList.toggle('on', el.dataset.ctx === group);
+  });
+  document.getElementById('ctx-title').textContent = CTX_TITLES[group] || group.toUpperCase();
+  highlightRail(group);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  MODE (driven by backend mode_change events)
+// ════════════════════════════════════════════════════════════════
+function setMode(mode, context = {}) {
+  const group = MODE_GROUP[mode] || 'idle';
+  const same = currentMode === mode;
+  currentMode = mode;
+
+  document.getElementById('hdr-mode').textContent = (mode || 'idle').toUpperCase();
+  document.getElementById('ft-left').textContent =
+    (orbState === 'listening' ? 'LISTENING' : 'STANDING BY') + ' · ' + (mode || 'idle').toUpperCase() + ' MODE';
+
+  showCtxGroup(group);
+  document.getElementById('headline').textContent = HEADLINES[group] || HEADLINES.idle;
+
+  // ── research ──
+  if (group === 'research') {
+    researchStart = researchStart || Date.now();
+    if (!researchInterval) {
+      researchInterval = setInterval(() => {
+        if (!researchStart) return;
+        const e = Math.floor((Date.now() - researchStart) / 1000);
+        document.getElementById('research-elapsed').textContent =
+          Math.floor(e / 60) + ':' + String(e % 60).padStart(2, '0');
+      }, 1000);
+    }
+    if (context.topic) document.getElementById('research-topic').textContent = context.topic;
+    if (context.pct !== undefined) {
+      document.getElementById('research-bar').style.width = context.pct + '%';
+      document.getElementById('research-pct').textContent = context.pct + '%';
+    }
+    if (context.subtopic) {
+      const list = document.getElementById('research-subtopics');
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:9px;font-size:11px;color:var(--t2)';
+      row.innerHTML = `<span style="color:var(--accent2)">✓</span><span>${esc(context.subtopic)}</span>`;
+      list.appendChild(row);
+      list.scrollTop = list.scrollHeight;
+    }
+    if (context.cost !== undefined)
+      document.getElementById('research-cost').textContent = '$' + Number(context.cost).toFixed(4);
+  }
+
+  // ── idle reset ──
+  if (group === 'idle' && !same) {
+    researchStart = null;
+    if (researchInterval) { clearInterval(researchInterval); researchInterval = null; }
+    document.getElementById('research-subtopics').innerHTML = '';
+    document.getElementById('research-bar').style.width = '0%';
+    document.getElementById('research-pct').textContent = '0%';
+    focusEndTime = null;
+    if (focusInterval) { clearInterval(focusInterval); focusInterval = null; }
+    refreshBusiness();   // keep idle counts fresh
+  }
+
+  // ── messaging draft ──
+  if (group === 'messages' && context.contact)
+    document.getElementById('msg-contact').textContent = context.contact;
+
+  // ── business ──
+  if (group === 'business') refreshBusiness();
+
+  // ── music ──
+  if (group === 'music') {
+    const t = document.getElementById('np-title').textContent;
+    const a = document.getElementById('np-artist').textContent;
+    document.getElementById('music-track').textContent = t;
+    document.getElementById('music-artist').textContent = a;
+  }
+
+  // ── focus ──
+  if (group === 'focus' && context.minutes) {
+    const total = context.minutes * 60;
+    focusEndTime = Date.now() + total * 1000;
+    const ring = document.getElementById('focus-ring');
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((focusEndTime - Date.now()) / 1000));
+      document.getElementById('focus-time').textContent =
+        String(Math.floor(rem / 60)).padStart(2, '0') + ':' + String(rem % 60).padStart(2, '0');
+      if (ring) ring.style.strokeDashoffset = (352 * (1 - rem / total)).toFixed(1);
+      if (rem <= 0 && focusInterval) { clearInterval(focusInterval); focusInterval = null; }
+    };
+    tick();
+    if (focusInterval) clearInterval(focusInterval);
+    focusInterval = setInterval(tick, 1000);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  BUSINESS / OPERATOR
+// ════════════════════════════════════════════════════════════════
+function refreshBusiness() {
+  fetch('/api/business').then(r => r.json()).then(d => {
+    const missions = d.missions || [], tasks = d.tasks || [], proposals = d.proposals || [];
+    document.getElementById('idle-missions').textContent = missions.length;
+    document.getElementById('idle-tasks').textContent = tasks.length;
+    document.getElementById('idle-urgent').textContent = proposals.length;
+    document.getElementById('idle-next').textContent = d.next_move || 'Create your first mission to give Jarvis a goal.';
+    document.getElementById('biz-next').textContent = d.next_move || 'Create your first mission.';
+
+    const list = document.getElementById('biz-missions');
+    list.innerHTML = '';
+    if (!missions.length) {
+      list.innerHTML = '<div class="empty">No missions yet.</div>';
+    } else {
+      missions.slice(0, 4).forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'task-row';
+        row.innerHTML = `<span class="task-box on"></span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.title || 'Untitled mission')}</span>`;
+        list.appendChild(row);
+      });
+    }
+
+    const pBox = document.getElementById('biz-proposals');
+    pBox.innerHTML = '';
+    proposals.slice(0, 2).forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'proposal';
+      el.style.justifyContent = 'space-between';
+      el.innerHTML = `<div><div class="k">PROPOSAL PENDING</div><div class="t">#${esc(String(p.id))} ${esc(p.title || '')}</div></div>`;
+      const btn = document.createElement('button');
+      btn.className = 'pill-btn pill-approve';
+      btn.textContent = '✓';
+      btn.onclick = () => sendQuick('approve proposal ' + p.id);
+      el.appendChild(btn);
+      pBox.appendChild(el);
+    });
+  }).catch(() => {});
+}
+
+// ════════════════════════════════════════════════════════════════
+//  WEBSOCKET
+// ════════════════════════════════════════════════════════════════
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { connected = true; setStatus('online'); };
+  ws.onclose = () => { connected = false; setStatus('offline'); setTimeout(connect, 3000); };
+  ws.onerror = () => { connected = false; setStatus('offline'); };
+  ws.onmessage = e => handleMsg(JSON.parse(e.data));
+}
+
+function handleMsg(d) {
+  if (d.initial === true) { if (_greeted) return; _greeted = true; }
+
+  if (d.type === 'mode_change') {
+    setMode(d.mode, d.context || {});
+    addLog('MODE → ' + (d.mode || '').toUpperCase());
+    return;
+  }
+  if (d.type === 'message' && d.role === 'user') {
+    setStatus('thinking'); setOrbState('thinking');
+    addTurn('user', d.content);
+    if (d.source === 'voice') addLog('VOICE: ' + d.content.slice(0, 44));
+    return;
+  }
+  if (d.type === 'message' && d.role === 'jarvis') {
+    const now = Date.now();
+    if (d.content === _lastJarvis.content && now - _lastJarvis.t < 10000) return;
+    _lastJarvis = { content: d.content, t: now };
+
+    if (_reqStart) {
+      document.getElementById('hdr-latency').textContent = (now - _reqStart) + 'ms';
+      _reqStart = 0;
+    }
+    setStatus('online'); setOrbState('speaking');
+    setTyping(false);
+    addTurn('jarvis', d.content, d.model);
+    document.getElementById('hdr-model').textContent = tagModel(d.model);
+
+    // Self-coder progress → codelog
+    if (d.model === 'self_code' || d.model === 'self_code_progress') {
+      const log = document.getElementById('codelog');
+      const line = document.createElement('div');
+      line.textContent = '› ' + d.content.replace(/\n/g, ' ').slice(0, 80);
+      log.appendChild(line);
+      log.scrollTop = log.scrollHeight;
+    }
+    // iMessage draft detection
+    const match = d.content.match(/Ready to send to (.+?): ['"](.+?)['"]\./);
+    if (match) {
+      setMode('messaging', { contact: match[1] });
+      document.getElementById('msg-draft').textContent = match[2];
+      document.getElementById('msg-contact').textContent = match[1];
+    }
+    addLog('RESPONSE: ' + d.content.slice(0, 44) + '…');
+    const dur = Math.min(Math.max(d.content.length * 45, 2000), 7000);
+    setTimeout(() => { if (orbState === 'speaking') setOrbState('idle'); }, dur);
+    return;
+  }
+  if (d.type === 'typing' && d.active) { setStatus('thinking'); setOrbState('thinking'); setTyping(true); return; }
+  if (d.type === 'searching') { if (d.active) { setOrbState('thinking'); } return; }
+  if (d.type === 'confirm') { setOrbState('idle'); showConfirm(d.content, d.original_command); return; }
+  if (d.type === 'mute_state') { setMuteState(d.muted); return; }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SEND
+// ════════════════════════════════════════════════════════════════
+function submitCmd() {
+  const inp = document.getElementById('cmd');
+  const t = inp.value.trim();
+  if (t) { send(t); inp.value = ''; }
+}
+function send(text) {
+  if (!text.trim() || !connected) return;
+  _reqStart = Date.now();
+  addTurn('user', text);
+  setOrbState('thinking'); setStatus('thinking'); setTyping(true);
+  addLog('INPUT: ' + text.slice(0, 44));
+  ws.send(JSON.stringify({ message: text }));
+}
+function sendQuick(cmd) { send(cmd); }
+function onKey(e) { if (e.key === 'Enter') { e.preventDefault(); submitCmd(); } }
+
+// ════════════════════════════════════════════════════════════════
+//  MIC = mute toggle (server-side AlwaysListener does the real capture)
+// ════════════════════════════════════════════════════════════════
+function toggleMute() {
+  if (ws && ws.readyState === WebSocket.OPEN)
+    ws.send(JSON.stringify({ type: 'mute_toggle' }));
+}
+function setMuteState(m) {
+  muted = m;
+  const mic = document.getElementById('mic');
+  const hint = document.getElementById('mic-hint');
+  mic.classList.toggle('muted', m);
+  mic.classList.toggle('live', !m);
+  mic.textContent = m ? '◌' : '◉';
+  hint.textContent = m ? 'MUTED' : 'LIVE';
+  if (m) { document.getElementById('status-dot').className = 'dot warn'; document.getElementById('status-txt').textContent = 'MUTED'; }
+  else if (connected) setStatus('online');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  STATUS / ORB
+// ════════════════════════════════════════════════════════════════
+function setOrbState(s) {
+  orbState = s;
+  const rs = document.getElementById('reactor-status');
+  rs.textContent = ({ idle:'STANDING BY', thinking:'PROCESSING', speaking:'SPEAKING', listening:'LISTENING' })[s] || 'STANDING BY';
+}
+function setStatus(s) {
+  if (muted && s === 'online') return;
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-txt');
+  const map = { online:['', 'ONLINE'], offline:['warn','OFFLINE'], thinking:['live','PROCESSING'], listening:['live','LISTENING'], speaking:['','SPEAKING'] };
+  const [c, l] = map[s] || ['', 'ONLINE'];
+  dot.className = 'dot' + (c ? ' ' + c : '');
+  txt.textContent = l;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CONVERSATION
+// ════════════════════════════════════════════════════════════════
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c])); }
+function addTurn(role, content, model) {
+  const convo = document.getElementById('convo');
+  const typing = document.getElementById('typing');
+  const t = document.createElement('div');
+  t.className = 'turn ' + (role === 'user' ? 'user' : 'jarvis');
+  const html = esc(content).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  t.innerHTML = `<div class="who">${role === 'user' ? 'YOU' : 'JARVIS'}</div><div class="bubble">${html}</div>`;
+  convo.insertBefore(t, typing);
+  convo.scrollTop = convo.scrollHeight;
+}
+function setTyping(on) {
+  const typing = document.getElementById('typing');
+  typing.classList.toggle('on', on);
+  if (on) document.getElementById('convo').scrollTop = document.getElementById('convo').scrollHeight;
+}
+function tagModel(m) {
+  if (!m) return '—';
+  if (m.includes('opus')) return 'OPUS';
+  if (m.includes('sonnet')) return 'SONNET';
+  if (m.includes('haiku')) return 'HAIKU';
+  return m.toUpperCase().slice(0, 9);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CONFIRM
+// ════════════════════════════════════════════════════════════════
+function showConfirm(msg, cmd) {
+  pendingCmd = cmd;
+  document.getElementById('confirm-msg').textContent = msg;
+  document.getElementById('confirm').classList.add('show');
+}
+function doConfirm(yes) {
+  document.getElementById('confirm').classList.remove('show');
+  if (yes && pendingCmd) { send(pendingCmd + ' confirmed'); }
+  else addTurn('jarvis', 'Cancelled.');
+  pendingCmd = null;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  ACTIVITY LOG
+// ════════════════════════════════════════════════════════════════
+function addLog(txt) {
+  const feed = document.getElementById('activity');
+  const t = new Date().toTimeString().slice(0, 8);
+  const row = document.createElement('div');
+  row.className = 'act-row';
+  row.innerHTML = `<span class="ti">${t}</span><span class="d"></span><span class="tx">${esc(txt)}</span>`;
+  feed.insertBefore(row, feed.firstChild);
+  while (feed.children.length > 60) feed.removeChild(feed.lastChild);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  LAYOUT
+// ════════════════════════════════════════════════════════════════
+function setLayout(l) {
+  layout = l;
+  document.getElementById('app').dataset.layout = l;
+  document.getElementById('tab-a').classList.toggle('on', l === 'a');
+  document.getElementById('tab-b').classList.toggle('on', l === 'b');
+  // canvases need to refit to their new box sizes
+  fitReactor(); fitParticles();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CLOCK
+// ════════════════════════════════════════════════════════════════
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent = n.toTimeString().slice(0, 8);
+  document.getElementById('hdr-date').textContent =
+    n.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }).toUpperCase();
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ════════════════════════════════════════════════════════════════
+//  STATS  (/api/stats + /api/status)
+// ════════════════════════════════════════════════════════════════
+const WEATHER_GLYPH = { Clear:'☀', Cloudy:'☁', Foggy:'≋', Drizzle:'☂', Rain:'☔', Snow:'❄', Showers:'☔', Thunderstorm:'⚡' };
+
+function updateStats() {
+  fetch('/api/stats').then(r => r.json()).then(d => {
+    // CPU ring
+    const cpu = d.cpu_percent ?? 0;
+    document.getElementById('cpu-val').textContent = d.cpu_percent != null ? cpu : '—';
+    document.getElementById('cpu-ring').style.strokeDashoffset = (157 - 157 * Math.min(100, cpu) / 100).toFixed(1);
+    // RAM
+    const ram = d.ram_percent ?? 0;
+    document.getElementById('ram-val').textContent = d.ram_used_gb != null ? d.ram_used_gb + 'G' : (ram + '%');
+    document.getElementById('ram-bar').style.width = ram + '%';
+    // Battery
+    const bat = d.battery_percent;
+    document.getElementById('bat-val').textContent = bat != null ? bat + '%' + (d.battery_charging ? ' ⚡' : '') : '—';
+    const bb = document.getElementById('bat-bar');
+    bb.style.width = (bat ?? 0) + '%';
+    bb.style.background = (bat != null && bat < 20)
+      ? 'linear-gradient(90deg,#cc0000,#ff5d6c)' : 'linear-gradient(90deg,#5cf0c8,#8af0d0)';
+    // Disk + tokens
+    document.getElementById('disk-val').textContent = d.disk_percent != null ? d.disk_percent + '%' : '—';
+    document.getElementById('tok-val').textContent = d.session_tokens != null ? d.session_tokens.toLocaleString() : '—';
+
+    // Weather
+    if (d.weather_temp != null) {
+      document.getElementById('weather-temp').textContent = d.weather_temp;
+      document.getElementById('weather-desc').textContent = d.weather_desc || '—';
+      document.getElementById('weather-glyph').textContent = WEATHER_GLYPH[d.weather_desc] || '◌';
+    }
+
+    // Now playing
+    const np = (d.spotify_playing && d.spotify_track);
+    document.getElementById('np-title').textContent = np ? d.spotify_track : 'Nothing playing';
+    document.getElementById('np-artist').textContent = np ? (d.spotify_artist || '—') : '—';
+    document.getElementById('np-source').style.opacity = np ? '1' : '.4';
+    if (np) {
+      document.getElementById('music-track').textContent = d.spotify_track;
+      document.getElementById('music-artist').textContent = d.spotify_artist || '—';
+      document.getElementById('music-pp').textContent = '⏸';
+    } else {
+      document.getElementById('music-pp').textContent = '▶';
+    }
+
+    // orb idle sync from jarvis_status
+    if (orbState === 'idle' && d.jarvis_status === 'speaking') setOrbState('speaking');
+  }).catch(() => {});
+
+  fetch('/api/status').then(r => r.json()).then(d => {
+    setMuteState(!!d.muted);
+    setChip('gmail', d.gmail);
+    setChip('calendar', d.calendar);
+    setChip('mac', d.mac_control);
+    setChip('browser', d.browser && d.browser.available);
+    if (d.mode && d.mode !== currentMode) setMode(d.mode);
+  }).catch(() => {});
+}
+// Compact "10:30 AM" → "10:30a", "2:00 PM" → "2:00p", "All day" → "all"
+function compactTime(s) {
+  if (!s || /all day/i.test(s)) return 'all';
+  return s.replace(/\s?AM/i, 'a').replace(/\s?PM/i, 'p').replace(/^0/, '');
+}
+function parseToday(s) {
+  const m = (s || '').match(/(\d{1,2}):(\d{2})\s*([AP]M)/i);
+  if (!m) return null;
+  let h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12;
+  const d = new Date(); d.setHours(h, +m[2], 0, 0); return d;
+}
+function updateAgenda() {
+  fetch('/api/agenda').then(r => r.json()).then(d => {
+    const agenda = document.getElementById('agenda');
+    const events = d.events || [];
+    if (!events.length) { agenda.innerHTML = '<div class="empty">Nothing scheduled today.</div>'; return; }
+    const now = new Date();
+    // First event that hasn't started yet is the "next" one to highlight.
+    const nextIdx = events.findIndex(e => { const t = parseToday(e.time); return t && t >= now; });
+    agenda.innerHTML = '';
+    events.forEach((e, i) => {
+      const t = parseToday(e.time);
+      const past = t && t < now;
+      const isNext = i === nextIdx;
+      const row = document.createElement('div');
+      row.className = 'agenda-row';
+      row.style.opacity = past ? '0.45' : '1';
+      const dotColor = isNext ? 'var(--accent)' : 'var(--accent2)';
+      const dotGlow = isNext ? '0 0 8px var(--accent)' : '0 0 6px rgba(92,240,200,.7)';
+      row.innerHTML =
+        `<span class="ti" style="${isNext ? 'color:var(--accent)' : ''}">${esc(compactTime(e.time))}</span>` +
+        `<span class="d" style="background:${dotColor};box-shadow:${dotGlow}"></span>` +
+        `<span class="tt">${esc(e.title)}</span>` +
+        `<span class="tag">${e.all_day ? 'DAY' : (isNext ? 'NEXT' : 'CAL')}</span>`;
+      agenda.appendChild(row);
+    });
+  }).catch(() => {});
+}
+
+function setChip(name, ok) {
+  const chip = document.querySelector(`.chip[data-chip="${name}"]`);
+  if (!chip) return;
+  chip.classList.toggle('off', !ok);
+  const label = chip.firstChild.textContent.trim();
+  chip.innerHTML = `${label} <span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✕'}</span>`;
+}
+setInterval(updateStats, 5000);
+setInterval(updateAgenda, 60000);
+
+// ════════════════════════════════════════════════════════════════
+//  CANVAS: arc reactor
+// ════════════════════════════════════════════════════════════════
+let _rcanvas, _rctx, _rw = 0, _rh = 0, _rraf = 0;
+function fitReactor() {
+  if (!_rcanvas) return;
+  const r = _rcanvas.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  _rcanvas.width = Math.max(1, r.width * dpr);
+  _rcanvas.height = Math.max(1, r.height * dpr);
+  _rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  _rw = r.width; _rh = r.height;
+}
+function initReactor() {
+  _rcanvas = document.getElementById('reactor');
+  _rctx = _rcanvas.getContext('2d');
+  fitReactor();
+  const start = performance.now();
+  const loop = t => { drawReactor(_rctx, t - start); _rraf = requestAnimationFrame(loop); };
+  _rraf = requestAnimationFrame(loop);
+}
+function drawReactor(ctx, t) {
+  const w = _rw, h = _rh; if (!w || !h) return;
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) / 2 - 7, TAU = Math.PI * 2;
+  const active = (orbState === 'listening' || orbState === 'speaking' || orbState === 'thinking');
+  ctx.clearRect(0, 0, w, h);
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(53,214,242,0.16)';
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+  const ticks = 72;
+  for (let i = 0; i < ticks; i++) {
+    const a = i / ticks * TAU, major = i % 6 === 0;
+    const r1 = R * 0.86, r2 = major ? R * 0.74 : R * 0.80;
+    ctx.strokeStyle = major ? 'rgba(53,214,242,0.5)' : 'rgba(124,196,223,0.16)';
+    ctx.lineWidth = major ? 1.4 : 1;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 0.00028);
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(53,214,242,0.5)'; ctx.setLineDash([R * 0.55, R * 0.32]);
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.91, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-t * 0.00044);
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(92,240,200,0.5)';
+  for (let k = 0; k < 3; k++) { const s = k * TAU / 3 + 0.25; ctx.beginPath(); ctx.arc(0, 0, R * 0.63, s, s + 0.85); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.translate(cx, cy); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,180,84,0.7)';
+  const p = 0.5 + 0.5 * Math.sin(t * 0.0006);
+  ctx.beginPath(); ctx.arc(0, 0, R * 0.71, -Math.PI / 2, -Math.PI / 2 + p * TAU * 0.42); ctx.stroke(); ctx.restore();
+  if (active) {
+    ctx.save(); ctx.translate(cx, cy);
+    const bars = 56;
+    for (let i = 0; i < bars; i++) {
+      const a = i / bars * TAU;
+      const amp = R * 0.10 * (0.4 + Math.abs(Math.sin(t * 0.005 + i * 0.6))) + R * 0.02 * Math.sin(t * 0.02 + i);
+      const r1 = R * 0.40, r2 = R * 0.40 + Math.max(2, amp);
+      ctx.strokeStyle = 'rgba(92,240,200,' + (0.35 + 0.45 * Math.abs(Math.sin(t * 0.005 + i * 0.6))) + ')'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  const pulse = 0.5 + 0.5 * Math.sin(t * 0.002);
+  const coreR = R * 0.30 * (0.9 + 0.1 * pulse);
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, coreR);
+  g.addColorStop(0, 'rgba(224,250,255,0.95)'); g.addColorStop(0.45, 'rgba(53,214,242,0.8)'); g.addColorStop(1, 'rgba(53,214,242,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, coreR, 0, TAU); ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(190,242,255,' + (0.35 + 0.4 * pulse) + ')';
+  ctx.beginPath(); ctx.arc(cx, cy, coreR * 0.6, 0, TAU); ctx.stroke();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CANVAS: particle field
+// ════════════════════════════════════════════════════════════════
+let _pcanvas, _pctx, _pw = 0, _ph = 0, _nodes = [], _praf = 0;
+function fitParticles() {
+  if (!_pcanvas) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  _pcanvas.width = window.innerWidth * dpr;
+  _pcanvas.height = window.innerHeight * dpr;
+  _pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  _pw = window.innerWidth; _ph = window.innerHeight;
+}
+function initParticles() {
+  _pcanvas = document.getElementById('particles');
+  _pctx = _pcanvas.getContext('2d');
+  fitParticles();
+  const N = 44;
+  _nodes = Array.from({ length: N }, () => ({
+    x: Math.random() * _pw, y: Math.random() * _ph,
+    vx: (Math.random() * 2 - 1) * 0.14, vy: (Math.random() * 2 - 1) * 0.14,
+  }));
+  const loop = () => { drawParticles(_pctx); _praf = requestAnimationFrame(loop); };
+  _praf = requestAnimationFrame(loop);
+}
+function drawParticles(ctx) {
+  const w = _pw, h = _ph; if (!w) return;
+  ctx.clearRect(0, 0, w, h);
+  const ns = _nodes;
+  for (const n of ns) { n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > w) n.vx *= -1; if (n.y < 0 || n.y > h) n.vy *= -1; }
+  for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+    const dx = ns[i].x - ns[j].x, dy = ns[i].y - ns[j].y, dd = Math.hypot(dx, dy);
+    if (dd < 128) {
+      ctx.strokeStyle = 'rgba(53,214,242,' + (0.05 * (1 - dd / 128)) + ')'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ns[i].x, ns[i].y); ctx.lineTo(ns[j].x, ns[j].y); ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(124,196,223,0.32)';
+  for (const n of ns) ctx.fillRect(n.x, n.y, 1.6, 1.6);
+}
+
+window.addEventListener('resize', () => { fitReactor(); fitParticles(); });
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+buildRail();
+initParticles();
+initReactor();
+connect();
+updateStats();
+updateAgenda();
+refreshBusiness();
+addLog('JARVIS CONSOLE INITIALIZED');
+addLog('AWAITING INPUT…');
+</script>
+</body>
+</html>

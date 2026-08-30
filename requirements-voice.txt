@@ -1,0 +1,42 @@
+# Isolated environment for the fully-local voice pipeline (Voice Session B v2):
+# Moonshine v2 (STT) + Kokoro-82M (TTS) + Silero VAD + Pipecat smart-turn-v3
+# (end-of-turn). Driven as a long-lived warm subprocess over JSON/stdio from the
+# main app, the same isolation pattern as browser-use / gpt-researcher / llmguard.
+#
+# WHY ISOLATED (policy + hygiene, not a hard conflict today):
+#   - numba (pulled by moonshine + pipecat) pins numpy<2.5; the main venv is on
+#     numpy 2.4.6, so it *currently* fits — but that's a tight ceiling that a
+#     future main-venv numpy bump would break. Keeping this out of the main venv
+#     removes that coupling.
+#   - pipecat-ai pins onnxruntime~=1.24.3; the main venv runs 1.26. Sharing would
+#     force one of them to move. Isolation lets each hold its own.
+#   - Everything here is ONNX/CPU (onnxruntime), NO torch — so this venv stays
+#     ~1-1.3GB and never drags the heavy pipecat[local-smart-turn] torch+coremltools
+#     chain (that extra is only for the v2/CoreML analyzers; smart-turn-v3 is
+#     plain ONNX with its model bundled in the pipecat wheel).
+#
+# Rebuild:
+#   python3 -m venv .venv-voice
+#   .venv-voice/bin/pip install -r requirements-voice.txt
+#
+# Model weights (first run / setup):
+#   - Moonshine base : auto-downloaded from HF on first use (~140MB), cached under
+#                      ~/.cache/huggingface.
+#   - Kokoro-82M     : self-hosted ONNX + voices — fetched by scripts into
+#                      ~/Library/Caches/jarvis/kokoro/ (see the voice daemon).
+#   - smart-turn-v3  : smart-turn-v3.2-cpu.onnx (8.3MB) ships INSIDE the pipecat
+#                      wheel; no separate download.
+#
+# NOTE: pipecat-ai pulls `openai` as a base transitive dependency. It is never
+# imported or called here — this pipeline makes no LLM/API calls at all.
+
+# STT — Moonshine v2 (ONNX). base tier selected for accuracy over the tiny tier.
+useful-moonshine-onnx>=20251120
+
+# TTS — Kokoro-82M via the ONNX wrapper (kokoro-onnx is MIT; weights Apache-2.0).
+# Also pulls the smart-turn-v3 ONNX analyzer + bundled model + a local Silero VAD.
+pipecat-ai[kokoro]>=1.4.0
+
+# Audio I/O for the daemon (record test/live samples, write playable wav).
+soundfile>=0.12.1
+sounddevice>=0.5.0

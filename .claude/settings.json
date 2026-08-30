@@ -1,0 +1,11 @@
+{
+  "worktree": {
+    "bgIsolation": "none"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(./jarvis_ctl.sh:*)",
+      "Bash(python3 -m uvicorn web.server:app --host 127.0.0.1 --port 8000 --reload)"
+    ]
+  }
+}

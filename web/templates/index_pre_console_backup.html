@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#020609;
+  --surface:rgba(0,212,255,0.03);
+  --border:rgba(0,212,255,0.12);
+  --border2:rgba(0,212,255,0.2);
+  --accent:#00d4ff;
+  --accent2:#0099cc;
+  --accent3:#00ffcc;
+  --dim:#001a24;
+  --text:rgba(0,212,255,0.9);
+  --text2:rgba(0,212,255,0.5);
+  --text3:rgba(0,212,255,0.25);
+  --success:#00ff88;
+  --warning:#ffaa00;
+  --danger:#ff3344;
+  --glow:0 0 20px rgba(0,212,255,0.15);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:'Share Tech Mono',monospace;color:var(--text)}
+
+/* Grid background */
+#grid-bg{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+}
+#grid-bg::after{
+  content:'';
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%,transparent 30%,var(--bg) 80%);
+}
+
+/* Canvas for particles */
+#particle-canvas{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+}
+
+/* Main layout */
+#app{
+  position:fixed;inset:0;z-index:10;
+  display:grid;
+  grid-template-columns:240px 1fr 240px;
+  grid-template-rows:52px 1fr 100px;
+  gap:0;
+}
+
+/* ── Header ── */
+#header{
+  grid-column:1/4;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;
+  border-bottom:1px solid var(--border);
+  background:rgba(0,10,18,0.8);
+  backdrop-filter:blur(10px);
+}
+.logo-text{
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px;font-weight:700;
+  letter-spacing:6px;color:var(--accent);
+}
+.logo-sub{font-size:8px;color:var(--text3);letter-spacing:3px;margin-top:1px}
+.hdr-center{
+  display:flex;align-items:center;gap:20px;
+  font-size:9px;color:var(--text3);letter-spacing:2px;
+}
+.hdr-sep{width:1px;height:16px;background:var(--border)}
+.hdr-right{display:flex;align-items:center;gap:16px}
+.status-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--success);box-shadow:0 0 8px var(--success);
+  animation:blink 2.5s infinite;
+}
+.status-dot.thinking{background:var(--warning);box-shadow:0 0 8px var(--warning);animation:blink 0.4s infinite}
+.status-dot.listening{background:var(--accent);box-shadow:0 0 8px var(--accent);animation:blink 0.5s infinite}
+.status-dot.offline{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+#clock{font-size:13px;color:var(--text);letter-spacing:3px}
+
+/* ── Left panel ── */
+#left-panel{
+  grid-column:1;grid-row:2;
+  padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+  border-right:1px solid var(--border);
+  background:rgba(0,8,14,0.6);
+  overflow-y:auto;overflow-x:hidden;
+}
+#left-panel::-webkit-scrollbar{width:3px}
+#left-panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+#left-panel::-webkit-scrollbar-track{background:transparent}
+
+/* ── Right panel ── */
+#right-panel{
+  grid-column:3;grid-row:2;
+  padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+  border-left:1px solid var(--border);
+  background:rgba(0,8,14,0.6);
+  overflow-y:auto;overflow-x:hidden;
+}
+#right-panel::-webkit-scrollbar{width:3px}
+#right-panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+#right-panel::-webkit-scrollbar-track{background:transparent}
+
+/* ── Center ── */
+#center{
+  grid-column:2;grid-row:2;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  position:relative;
+}
+
+/* ── Bottom bar ── */
+#bottom-bar{
+  grid-column:1/4;grid-row:3;
+  display:flex;align-items:center;justify-content:center;
+  gap:10px;
+  border-top:1px solid var(--border);
+  background:rgba(0,8,14,0.8);
+  padding:0 20px;
+  backdrop-filter:blur(10px);
+}
+
+/* ── HUD panel ── */
+.hud-panel{
+  border:1px solid var(--border);
+  border-radius:4px;
+  padding:10px 12px;
+  background:var(--surface);
+  position:relative;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.hud-panel::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0.4;
+}
+.panel-label{
+  font-size:8px;color:var(--text3);
+  letter-spacing:2px;margin-bottom:8px;
+  text-transform:uppercase;
+}
+.panel-value{
+  font-size:20px;font-weight:500;
+  color:var(--accent);letter-spacing:1px;
+}
+.panel-unit{font-size:9px;color:var(--text2);letter-spacing:1px;margin-top:2px}
+
+/* Bar meter */
+.bar-meter{
+  height:3px;background:rgba(0,212,255,0.08);
+  border-radius:2px;margin-top:6px;overflow:hidden;
+}
+.bar-fill{
+  height:100%;border-radius:2px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));
+  transition:width 1s ease;
+}
+
+/* Mini chart */
+.mini-chart{height:36px;position:relative;margin-top:6px}
+.mini-chart canvas{width:100%;height:100%}
+
+/* Log feed */
+.log-feed{
+  flex:1;overflow-y:auto;
+  display:flex;flex-direction:column;gap:3px;
+  min-height:120px;max-height:none;scroll-behavior:smooth;
+}
+.log-feed::-webkit-scrollbar{width:3px}
+.log-feed::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.log-feed::-webkit-scrollbar-track{background:transparent}
+#research-panel::-webkit-scrollbar{width:2px}
+#research-panel::-webkit-scrollbar-thumb{background:var(--border2)}
+
+/* Mode transitions */
+.hud-panel{transition:opacity 0.25s ease,transform 0.25s ease}
+.hud-panel.mode-hidden{
+  opacity:0;transform:translateY(-6px);
+  pointer-events:none;position:absolute;visibility:hidden;
+}
+.hud-panel.mode-visible{
+  opacity:1;transform:translateY(0);
+  pointer-events:all;position:relative;visibility:visible;
+}
+
+/* Mode indicator */
+#mode-indicator{
+  font-family:'Share Tech Mono',monospace;
+  font-size:9px;letter-spacing:2px;
+  padding:3px 8px;border-radius:3px;
+  border:1px solid var(--border);color:var(--text3);
+  transition:all 0.3s;
+}
+#mode-indicator.research{border-color:var(--accent3);color:var(--accent3);background:rgba(0,255,204,0.06)}
+#mode-indicator.messaging{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.06)}
+#mode-indicator.focus{border-color:var(--warning);color:var(--warning);background:rgba(255,170,0,0.06)}
+#mode-indicator.music{border-color:var(--success);color:var(--success);background:rgba(0,255,136,0.06)}
+#mode-indicator.calendar{border-color:var(--accent3);color:var(--accent3);background:rgba(0,255,204,0.06)}
+#mode-indicator.business,
+#mode-indicator.mission,
+#mode-indicator.learning{border-color:var(--warning);color:var(--warning);background:rgba(255,170,0,0.06)}
+
+.log-line{
+  font-size:9px;color:var(--text3);letter-spacing:0.5px;
+  padding:2px 0;
+  border-bottom:1px solid rgba(0,212,255,0.04);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  animation:log-in 0.3s ease;
+}
+@keyframes log-in{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+.log-line.highlight{color:var(--text2)}
+
+/* Radar */
+.radar-container{position:relative;width:100%;aspect-ratio:1}
+.radar-container canvas{width:100%;height:100%}
+
+/* ── Orb area ── */
+#orb-area{
+  position:relative;
+  width:300px;height:300px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+#orb-canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* Orb rings */
+.orb-ring{
+  position:absolute;
+  border-radius:50%;
+  border:1px solid var(--accent);
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  animation:ring-expand 3s ease-out infinite;
+}
+.orb-ring:nth-child(1){width:300px;height:300px;animation-delay:0s}
+.orb-ring:nth-child(2){width:300px;height:300px;animation-delay:1s}
+.orb-ring:nth-child(3){width:300px;height:300px;animation-delay:2s}
+@keyframes ring-expand{
+  0%{width:200px;height:200px;opacity:0.5}
+  100%{width:360px;height:360px;opacity:0}
+}
+
+/* Orb core glow */
+.orb-glow{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:120px;height:120px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(0,212,255,0.3) 0%,rgba(0,100,150,0.15) 40%,transparent 70%);
+  animation:glow-pulse 3s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes glow-pulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1);opacity:0.8}
+  50%{transform:translate(-50%,-50%) scale(1.2);opacity:1}
+}
+
+/* Orb state classes applied to #orb-area */
+#orb-area.listening .orb-glow{
+  background:radial-gradient(circle,rgba(0,212,255,0.6) 0%,rgba(0,150,200,0.3) 40%,transparent 70%);
+  animation:glow-pulse 0.5s ease-in-out infinite;
+}
+#orb-area.thinking .orb-glow{
+  background:radial-gradient(circle,rgba(255,170,0,0.4) 0%,rgba(200,100,0,0.2) 40%,transparent 70%);
+}
+#orb-area.speaking .orb-glow{
+  background:radial-gradient(circle,rgba(0,255,204,0.5) 0%,rgba(0,200,150,0.25) 40%,transparent 70%);
+  animation:glow-speak 0.3s ease-in-out infinite alternate;
+}
+@keyframes glow-speak{
+  0%{transform:translate(-50%,-50%) scale(0.9)}
+  100%{transform:translate(-50%,-50%) scale(1.3)}
+}
+
+/* ── Response text ── */
+#response-area{
+  margin-top:20px;
+  text-align:center;
+  max-width:500px;
+  min-height:60px;
+}
+#response-text{
+  font-size:15px;color:var(--text);
+  letter-spacing:0.5px;line-height:1.6;
+  font-family:'Exo 2',sans-serif;font-weight:300;
+  opacity:0;transition:opacity 0.4s;
+}
+#response-text.show{opacity:1}
+#response-text.idle{
+  font-size:10px;color:var(--text3);
+  letter-spacing:3px;font-family:'Share Tech Mono',monospace;
+  opacity:0.7;
+}
+
+/* ── Bottom buttons ── */
+.ctrl-btn{
+  background:rgba(0,212,255,0.03);
+  border:1px solid var(--border);
+  color:var(--text2);
+  border-radius:3px;
+  padding:8px 16px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:9px;letter-spacing:2px;
+  cursor:pointer;
+  display:flex;align-items:center;gap:8px;
+  transition:all 0.2s;
+  text-transform:uppercase;
+}
+.ctrl-btn:hover{border-color:var(--accent2);color:var(--accent);background:rgba(0,212,255,0.06)}
+.ctrl-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.1)}
+
+/* ── Floating chat ── */
+#chat-box{
+  position:fixed;
+  width:360px;height:460px;
+  background:rgba(2,8,14,0.95);
+  border:1px solid var(--border2);
+  border-radius:6px;
+  display:flex;flex-direction:column;
+  z-index:1000;
+  bottom:110px;right:20px;
+  opacity:0;pointer-events:none;
+  transform:translateY(16px) scale(0.97);
+  transition:all 0.25s cubic-bezier(0.4,0,0.2,1);
+  backdrop-filter:blur(20px);
+  overflow:hidden;
+}
+#chat-box.open{opacity:1;pointer-events:all;transform:translateY(0) scale(1)}
+#chat-box::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0.5;
+}
+.chat-header{
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  cursor:grab;flex-shrink:0;
+  background:rgba(0,212,255,0.03);
+}
+.chat-header:active{cursor:grabbing}
+.chat-title{font-size:9px;color:var(--accent);letter-spacing:3px;display:flex;align-items:center;gap:8px}
+.chat-title-dot{width:5px;height:5px;border-radius:50%;background:var(--success);box-shadow:0 0 5px var(--success)}
+.chat-hdr-btns{display:flex;gap:6px}
+.chat-hdr-btn{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;padding:3px 6px;border-radius:3px;transition:all 0.2s;font-family:'Share Tech Mono',monospace}
+.chat-hdr-btn:hover{color:var(--text);background:var(--border)}
+#chat-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+#chat-messages::-webkit-scrollbar{width:2px}
+#chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:1px}
+.msg{display:flex;gap:8px;animation:msg-in 0.2s ease}
+@keyframes msg-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg.user{flex-direction:row-reverse}
+.msg-av{
+  width:26px;height:26px;border-radius:4px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;letter-spacing:1px;margin-top:2px;
+  font-family:'Rajdhani',sans-serif;font-weight:700;
+}
+.msg.jarvis .msg-av{background:rgba(0,212,255,0.08);border:1px solid var(--border2);color:var(--accent)}
+.msg.user .msg-av{background:rgba(0,255,204,0.08);border:1px solid rgba(0,255,204,0.2);color:var(--accent3);font-size:12px}
+.msg-body{max-width:82%}
+.msg-bubble{
+  padding:9px 12px;border-radius:6px;
+  font-size:12px;line-height:1.6;
+  font-family:'Exo 2',sans-serif;font-weight:300;
+}
+.msg.jarvis .msg-bubble{
+  background:rgba(0,212,255,0.04);
+  border:1px solid var(--border);
+  border-top-left-radius:2px;color:var(--text);
+}
+.msg.user .msg-bubble{
+  background:rgba(0,100,150,0.12);
+  border:1px solid rgba(0,212,255,0.15);
+  border-top-right-radius:2px;color:var(--text);
+}
+.msg-tag{
+  font-size:7px;padding:1px 5px;border-radius:2px;
+  margin-top:3px;display:inline-block;letter-spacing:1px;
+  font-family:'Share Tech Mono',monospace;
+}
+.t-opus{background:rgba(0,212,255,0.1);color:var(--accent);border:1px solid rgba(0,212,255,0.2)}
+.t-sonnet{background:rgba(0,255,204,0.07);color:var(--accent3);border:1px solid rgba(0,255,204,0.15)}
+.t-mac{background:rgba(255,170,0,0.07);color:var(--warning);border:1px solid rgba(255,170,0,0.15)}
+.t-instant{background:rgba(0,255,136,0.07);color:var(--success);border:1px solid rgba(0,255,136,0.15)}
+.t-web{background:rgba(255,170,0,0.07);color:var(--warning);border:1px solid rgba(255,170,0,0.15)}
+.t-mem{background:rgba(150,100,255,0.07);color:#b088ff;border:1px solid rgba(150,100,255,0.15)}
+#chat-typing{display:none;align-items:center;gap:8px}
+#chat-typing.on{display:flex}
+.typing-bubble{
+  padding:9px 12px;
+  background:rgba(0,212,255,0.04);
+  border:1px solid var(--border);
+  border-radius:6px;border-top-left-radius:2px;
+  display:flex;gap:4px;align-items:center;
+}
+.typing-dot{width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:0.3;animation:tdot 1.2s infinite}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:0.3}30%{transform:translateY(-4px);opacity:1}}
+.chat-input-row{
+  padding:10px;border-top:1px solid var(--border);
+  display:flex;gap:8px;flex-shrink:0;
+  background:rgba(0,212,255,0.02);
+}
+#chat-input{
+  flex:1;background:rgba(0,212,255,0.04);
+  border:1px solid var(--border);border-radius:4px;
+  padding:7px 10px;color:var(--text);
+  font-family:'Exo 2',sans-serif;font-size:12px;font-weight:300;
+  outline:none;resize:none;max-height:70px;line-height:1.5;
+  transition:border-color 0.2s;
+}
+#chat-input:focus{border-color:var(--accent2)}
+#chat-input::placeholder{color:var(--text3);font-style:italic}
+#chat-send{
+  width:34px;height:34px;border-radius:4px;
+  background:rgba(0,100,150,0.3);
+  border:1px solid var(--accent2);color:var(--accent);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:14px;transition:all 0.2s;flex-shrink:0;align-self:flex-end;
+}
+#chat-send:hover{background:rgba(0,130,180,0.4);transform:scale(1.05)}
+
+/* Chat toggle */
+#chat-toggle{
+  position:fixed;bottom:20px;right:20px;
+  width:44px;height:44px;border-radius:4px;
+  background:rgba(0,10,18,0.9);
+  border:1px solid var(--border2);
+  color:var(--text2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;z-index:1100;
+  transition:all 0.2s;
+  backdrop-filter:blur(10px);
+  font-family:'Share Tech Mono',monospace;
+  letter-spacing:0;
+}
+#chat-toggle:hover{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.05)}
+#chat-toggle.on{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,0.08)}
+
+/* Context panel */
+#ctx-panel{
+  position:fixed;
+  top:52px;right:-440px;
+  width:420px;
+  height:calc(100vh - 152px);
+  background:rgba(2,8,14,0.95);
+  border-left:1px solid var(--border2);
+  border-bottom:1px solid var(--border);
+  z-index:900;
+  display:flex;flex-direction:column;
+  transition:right 0.35s cubic-bezier(0.4,0,0.2,1);
+  backdrop-filter:blur(20px);
+  overflow:hidden;
+}
+#ctx-panel.open{right:0}
+#ctx-panel::before{
+  content:'';position:absolute;top:0;left:0;bottom:0;
+  width:1px;
+  background:linear-gradient(180deg,transparent,var(--accent),transparent);
+  opacity:0.3;
+}
+.ctx-hdr{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;background:rgba(0,212,255,0.03);
+}
+.ctx-title{font-size:9px;color:var(--accent);letter-spacing:3px}
+.ctx-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:13px;font-family:'Share Tech Mono',monospace;padding:3px 6px;border-radius:3px;transition:all 0.2s}
+.ctx-close:hover{color:var(--text);background:var(--border)}
+.ctx-body{flex:1;overflow-y:auto;padding:16px}
+.ctx-body::-webkit-scrollbar{width:2px}
+.ctx-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:1px}
+.ctx-card{
+  border:1px solid var(--border);border-radius:4px;
+  padding:14px;margin-bottom:12px;
+  background:rgba(0,212,255,0.02);
+  font-size:12px;color:var(--text);
+  line-height:1.7;font-family:'Exo 2',sans-serif;font-weight:300;
+}
+.ctx-card-label{
+  font-size:8px;color:var(--text3);letter-spacing:2px;
+  margin-bottom:8px;font-family:'Share Tech Mono',monospace;
+}
+
+/* Confirm */
+#confirm-overlay{
+  display:none;position:fixed;inset:0;
+  background:rgba(2,6,10,0.85);z-index:2000;
+  align-items:center;justify-content:center;
+}
+#confirm-overlay.show{display:flex}
+.confirm-box{
+  background:rgba(2,10,18,0.98);
+  border:1px solid rgba(255,170,0,0.3);
+  border-radius:6px;padding:24px;max-width:380px;width:90%;
+}
+.confirm-box::before{
+  content:'⚠ CONFIRMATION REQUIRED';
+  display:block;font-size:8px;color:var(--warning);
+  letter-spacing:3px;margin-bottom:12px;
+}
+.confirm-msg{font-size:13px;color:var(--text);margin-bottom:18px;line-height:1.6;font-family:'Exo 2',sans-serif;font-weight:300}
+.confirm-btns{display:flex;gap:10px}
+.cb{flex:1;padding:10px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;cursor:pointer;border:1px solid;transition:all 0.2s}
+.cb-y{background:rgba(0,255,136,0.06);border-color:rgba(0,255,136,0.25);color:var(--success)}
+.cb-y:hover{background:rgba(0,255,136,0.12)}
+.cb-n{background:rgba(255,68,68,0.06);border-color:rgba(255,68,68,0.2);color:var(--danger)}
+.cb-n:hover{background:rgba(255,68,68,0.12)}
+
+/* Scan line effect */
+.scanlines{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+}
+
+/* Corner decorations */
+.corner{position:fixed;width:20px;height:20px;z-index:3;pointer-events:none}
+.corner-tl{top:60px;left:8px;border-top:1px solid var(--accent2);border-left:1px solid var(--accent2);opacity:0.4}
+.corner-tr{top:60px;right:8px;border-top:1px solid var(--accent2);border-right:1px solid var(--accent2);opacity:0.4}
+.corner-bl{bottom:108px;left:8px;border-bottom:1px solid var(--accent2);border-left:1px solid var(--accent2);opacity:0.4}
+.corner-br{bottom:108px;right:8px;border-bottom:1px solid var(--accent2);border-right:1px solid var(--accent2);opacity:0.4}
+</style>
+</head>
+<body>
+
+<div id="grid-bg"></div>
+<div class="scanlines"></div>
+<canvas id="particle-canvas"></canvas>
+
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div id="app">
+
+  <!-- Header -->
+  <div id="header">
+    <div class="logo-text">J·A·R·V·I·S
+      <div class="logo-sub">JUST A RATHER VERY INTELLIGENT SYSTEM</div>
+    </div>
+    <div class="hdr-center">
+      <span id="hdr-date">--</span>
+      <div class="hdr-sep"></div>
+      <span>CALGARY, AB</span>
+      <div class="hdr-sep"></div>
+      <span id="hdr-status-txt">SYSTEMS NOMINAL</span>
+    </div>
+    <div class="hdr-right">
+      <div style="display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:1px;color:var(--text2)">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-txt">ONLINE</span>
+      </div>
+      <div id="mode-indicator">IDLE</div>
+      <div id="clock">--:--:--</div>
+    </div>
+  </div>
+
+  <!-- Left panel -->
+  <div id="left-panel">
+
+    <div class="hud-panel" data-modes="idle,research,coding,calendar,music,messaging,business,mission,learning,browser,vision">
+      <div class="panel-label">SYSTEM VITALS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">CPU</div>
+          <div style="font-size:16px;color:var(--accent)" id="cpu-val">--</div>
+          <div class="bar-meter"><div class="bar-fill" id="cpu-bar" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">RAM</div>
+          <div style="font-size:16px;color:var(--accent)" id="ram-val">--</div>
+          <div class="bar-meter"><div class="bar-fill" id="ram-bar" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">DISK</div>
+          <div style="font-size:16px;color:var(--accent)" id="disk-val">--</div>
+          <div class="bar-meter"><div class="bar-fill" id="disk-bar" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">BATTERY</div>
+          <div style="font-size:16px;color:var(--accent);display:flex;align-items:baseline;gap:4px">
+            <span id="bat-val">--</span><span id="bat-charge" style="font-size:10px;color:var(--success);display:none">⚡</span>
+          </div>
+          <div class="bar-meter"><div class="bar-fill" id="bat-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-panel" data-modes="idle,coding,research,business,mission,learning">
+      <div class="panel-label">ACTIVE SESSION</div>
+      <div style="font-size:11px;color:var(--text2);line-height:1.8">
+        <div>USER <span style="color:var(--accent);float:right" id="session-user">LEON</span></div>
+        <div>UPTIME <span style="color:var(--accent);float:right" id="uptime">00:00:00</span></div>
+        <div>REQUESTS <span style="color:var(--accent);float:right" id="req-count">0</span></div>
+        <div>MODEL <span style="color:var(--accent3);float:right" id="last-model">--</span></div>
+      </div>
+    </div>
+
+    <div class="hud-panel" style="min-height:200px;overflow:hidden;display:flex;flex-direction:column" data-modes="idle,coding">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="panel-label" style="margin-bottom:0">TELEMETRY LOG</div>
+        <button onclick="document.getElementById('log-feed').innerHTML=''"
+                style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:9px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;padding:2px 4px"
+                onmouseover="this.style.color='var(--accent)'"
+                onmouseout="this.style.color='var(--text3)'">CLR</button>
+      </div>
+      <div class="log-feed" id="log-feed"></div>
+    </div>
+
+    <div class="hud-panel" data-modes="music" id="music-panel">
+      <div class="panel-label">NOW PLAYING</div>
+      <div id="music-track" style="color:var(--accent);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px">—</div>
+      <div id="music-artist" style="color:var(--text2);font-size:11px;margin-bottom:12px">—</div>
+      <div class="bar-meter" style="height:3px;margin-bottom:12px">
+        <div class="bar-fill" id="music-progress" style="width:0%"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button onclick="sendQ('previous song')" class="ctrl-btn" style="padding:6px 10px">◀◀</button>
+        <button onclick="sendQ('pause')" class="ctrl-btn" style="padding:6px 14px" id="music-playpause">▐▐</button>
+        <button onclick="sendQ('skip')" class="ctrl-btn" style="padding:6px 10px">▶▶</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Center -->
+  <div id="center">
+
+    <div id="orb-area" onclick="toggleListen()">
+      <div class="orb-ring"></div>
+      <div class="orb-ring"></div>
+      <div class="orb-ring"></div>
+      <canvas id="orb-canvas" width="300" height="300"></canvas>
+      <div class="orb-glow"></div>
+    </div>
+
+    <div id="response-area">
+      <div id="response-text" class="idle show">
+        SAY "HEY JARVIS" OR TAP THE ORB
+      </div>
+    </div>
+
+    <div id="focus-overlay" data-modes="focus"
+         style="display:none;position:absolute;inset:0;
+         background:rgba(2,6,10,0.95);z-index:50;
+         flex-direction:column;align-items:center;
+         justify-content:center;gap:20px">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:4px">FOCUS SESSION</div>
+      <div id="focus-time" style="font-family:'Rajdhani',sans-serif;font-size:72px;font-weight:300;color:var(--accent);letter-spacing:4px;text-shadow:0 0 30px rgba(0,212,255,0.4)">25:00</div>
+      <div style="display:flex;gap:6px" id="focus-dots"></div>
+      <div style="font-size:11px;color:var(--text2);letter-spacing:2px" id="focus-label">POMODORO 1 OF 4</div>
+      <button onclick="sendQ('stop focus timer')" class="ctrl-btn" style="margin-top:10px">◼ STOP</button>
+    </div>
+
+  </div>
+
+  <!-- Right panel -->
+  <div id="right-panel">
+
+    <div class="hud-panel" data-modes="idle,business,mission,learning">
+      <div class="panel-label">QUICK ACCESS</div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <button class="ctrl-btn" style="width:100%;justify-content:flex-start" onclick="sendQ('Morning briefing')">▶ BRIEFING</button>
+        <button class="ctrl-btn" style="width:100%;justify-content:flex-start" onclick="sendQ('What\'s the weather in Calgary')">▶ WEATHER</button>
+        <button class="ctrl-btn" style="width:100%;justify-content:flex-start" onclick="sendQ('Check my emails')">▶ EMAILS</button>
+        <button class="ctrl-btn" style="width:100%;justify-content:flex-start" onclick="sendQ('What\'s on my calendar today')">▶ CALENDAR</button>
+        <button class="ctrl-btn" style="width:100%;justify-content:flex-start" onclick="sendQ('System info')">▶ SYSTEM INFO</button>
+        <button class="ctrl-btn" style="width:100%;justify-content:flex-start" onclick="sendQ('Business command center')">▶ BUSINESS</button>
+      </div>
+    </div>
+
+    <div class="hud-panel" data-modes="idle">
+      <div class="panel-label">INTEGRATIONS</div>
+      <div style="display:flex;flex-direction:column;gap:5px;font-size:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">GMAIL</span>
+          <span style="color:var(--success);font-size:8px">● ACTIVE</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">CALENDAR</span>
+          <span style="color:var(--success);font-size:8px">● ACTIVE</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">SPOTIFY</span>
+          <span style="color:var(--success);font-size:8px">● ACTIVE</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">MAC CONTROL</span>
+          <span style="color:var(--success);font-size:8px">● ACTIVE</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">RESEARCH</span>
+          <span style="color:var(--success);font-size:8px">● ACTIVE</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">IPHONE</span>
+          <span style="color:var(--warning);font-size:8px">○ P5</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">CARPLAY</span>
+          <span style="color:var(--text3);font-size:8px">○ P6</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="color:var(--text2)">FINANCIAL</span>
+          <span style="color:var(--danger);font-size:8px">✕ LOCKED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-panel" data-modes="idle,music,calendar">
+      <div class="panel-label">LIVE DATA</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <!-- Weather -->
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">CALGARY</span>
+          <span id="weather-val" style="color:var(--accent);font-size:11px">— °C</span>
+        </div>
+        <!-- Spotify -->
+        <div id="spotify-row">
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:2px">NOW PLAYING</div>
+          <div id="spotify-track" style="color:var(--accent);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+          <div id="spotify-artist" style="color:var(--text2);font-size:9px;margin-top:1px">—</div>
+        </div>
+        <!-- Next event -->
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:2px">NEXT EVENT</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px">
+            <span id="event-title" style="color:var(--text2);font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">—</span>
+            <span id="event-time" style="color:var(--accent);font-size:9px;flex-shrink:0">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-panel" data-modes="idle,research,coding,business,mission,learning">
+      <div class="panel-label">SESSION</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:2px">LAST CMD</div>
+          <div id="last-cmd" style="color:var(--text2);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:2px">ACTIVE APP</div>
+          <div id="active-app" style="color:var(--accent);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:2px">WINDOW</div>
+          <div id="active-window" style="color:var(--text2);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">TURNS</span>
+          <span id="session-turns" style="color:var(--accent);font-size:13px">0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">LATENCY</span>
+          <span id="session-latency" style="color:var(--accent);font-size:13px">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-panel" data-modes="idle,research,coding,business,mission,learning">
+      <div class="panel-label">TOKEN USAGE</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">SESSION TOKENS</span>
+          <span id="session-tokens" style="color:var(--accent);font-size:13px">0</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">SESSION COST</span>
+          <span id="session-cost" style="color:var(--accent);font-size:13px">$0.0000</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">LAST CALL</span>
+          <span id="last-call-cost" style="color:var(--text2);font-size:11px">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">CACHE READ</span>
+          <span id="cache-read" style="color:var(--text2);font-size:11px">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:8px;color:var(--text3);letter-spacing:1px">CACHE WRITE</span>
+          <span id="cache-write" style="color:var(--text2);font-size:11px">—</span>
+        </div>
+        <div class="bar-meter">
+          <div class="bar-fill" id="cost-bar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESEARCH panel -->
+    <div class="hud-panel" data-modes="research" id="research-panel">
+      <div class="panel-label">DEEP RESEARCH</div>
+      <div id="research-topic" style="font-size:11px;color:var(--accent);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+      <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:4px">
+        PROGRESS <span id="research-pct" style="color:var(--accent)">0%</span>
+      </div>
+      <div class="bar-meter" style="height:6px;margin-bottom:10px">
+        <div class="bar-fill" id="research-bar" style="width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent3))"></div>
+      </div>
+      <div id="research-subtopics" style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto;scrollbar-width:thin"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">
+        <span style="font-size:8px;color:var(--text3);letter-spacing:1px">COST SO FAR</span>
+        <span id="research-cost" style="color:var(--warning);font-size:11px">$0.0000</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+        <span style="font-size:8px;color:var(--text3);letter-spacing:1px">RUNNING</span>
+        <span id="research-elapsed" style="color:var(--text2);font-size:11px">0:00</span>
+      </div>
+    </div>
+
+    <!-- BUSINESS COMMAND CENTER panel -->
+    <div class="hud-panel" data-modes="business,mission,learning" id="business-panel">
+      <div class="panel-label">BUSINESS COMMAND</div>
+      <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:4px">NEXT MOVE</div>
+      <div id="biz-next" style="color:var(--accent);font-size:11px;line-height:1.4;margin-bottom:10px">—</div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px">
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px">MISSIONS</div>
+          <div id="biz-mission-count" style="font-size:18px;color:var(--accent)">0</div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px">TASKS</div>
+          <div id="biz-task-count" style="font-size:18px;color:var(--accent3)">0</div>
+        </div>
+        <div>
+          <div style="font-size:8px;color:var(--text3);letter-spacing:1px">IDEAS</div>
+          <div id="biz-opp-count" style="font-size:18px;color:var(--warning)">0</div>
+        </div>
+      </div>
+      <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin-bottom:5px">ACTIVE MISSIONS</div>
+      <div id="biz-missions" style="display:flex;flex-direction:column;gap:5px;max-height:160px;overflow-y:auto"></div>
+      <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin:10px 0 5px">MISSION DETAIL</div>
+      <div id="biz-detail" style="border:1px solid var(--border);border-radius:4px;padding:7px;background:rgba(0,212,255,0.03);font-size:9px;color:var(--text2);line-height:1.45;max-height:120px;overflow-y:auto">—</div>
+      <div style="font-size:8px;color:var(--text3);letter-spacing:1px;margin:10px 0 5px">PENDING PROPOSALS</div>
+      <div id="biz-proposals" style="display:flex;flex-direction:column;gap:5px;max-height:120px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button onclick="sendQuick('new mission make money online')" class="ctrl-btn" style="flex:1;padding:7px 8px">+ MISSION</button>
+        <button onclick="sendQuick('operator briefing')" class="ctrl-btn" style="flex:1;padding:7px 8px">BRIEF</button>
+      </div>
+    </div>
+
+    <!-- MESSAGING panel -->
+    <div class="hud-panel" data-modes="messaging" id="messaging-panel">
+      <div class="panel-label">IMESSAGE</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="width:36px;height:36px;border-radius:8px;background:rgba(0,212,255,0.08);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:16px">👤</div>
+        <div>
+          <div id="msg-contact" style="color:var(--accent);font-size:13px;font-weight:500">—</div>
+          <div id="msg-number" style="color:var(--text3);font-size:9px;letter-spacing:1px">iMessage</div>
+        </div>
+      </div>
+      <div style="background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:12px;font-size:12px;color:var(--text);line-height:1.6;font-family:'Exo 2',sans-serif;min-height:50px;max-height:120px;overflow-y:auto">
+        <div id="msg-draft">—</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="sendQuick('send it')"
+                style="flex:1;padding:8px;border-radius:4px;background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);color:var(--success);cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;transition:all 0.2s"
+                onmouseover="this.style.background='rgba(0,255,136,0.15)'"
+                onmouseout="this.style.background='rgba(0,255,136,0.08)'">✓ SEND IT</button>
+        <button onclick="sendQuick('cancel')"
+                style="flex:1;padding:8px;border-radius:4px;background:rgba(255,68,68,0.06);border:1px solid rgba(255,68,68,0.2);color:var(--danger);cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;transition:all 0.2s"
+                onmouseover="this.style.background='rgba(255,68,68,0.12)'"
+                onmouseout="this.style.background='rgba(255,68,68,0.06)'">✕ CANCEL</button>
+      </div>
+    </div>
+
+    <!-- CALENDAR panel -->
+    <div class="hud-panel" data-modes="calendar" id="calendar-panel">
+      <div class="panel-label">TODAY</div>
+      <div id="calendar-events" style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow-y:auto"></div>
+    </div>
+
+    <!-- BROWSER / SCREEN CONTROL panel -->
+    <div class="hud-panel" data-modes="browser,vision" id="browser-panel">
+      <div class="panel-label">BROWSER CONTROL</div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:34px;height:34px;border-radius:8px;background:rgba(0,212,255,0.08);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:15px">🌐</div>
+        <div style="min-width:0">
+          <div id="browser-state" style="color:var(--accent);font-size:12px;font-weight:500">IDLE</div>
+          <div id="browser-url" style="color:var(--text3);font-size:9px;letter-spacing:0.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px">no page open</div>
+        </div>
+      </div>
+      <div style="color:var(--text2);font-size:9px;letter-spacing:1px;margin-bottom:6px">ACTIVITY</div>
+      <div id="browser-activity" style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text2)"></div>
+    </div>
+
+  </div>
+
+  <!-- Bottom bar -->
+  <div id="bottom-bar">
+    <button class="ctrl-btn" id="mic-btn" onclick="toggleListen()">
+      ♦ <span id="mic-label">LISTEN</span>
+    </button>
+    <button class="ctrl-btn" id="mute-btn" onclick="toggleMute()">
+      ⊘ <span id="mute-label">MUTE</span>
+    </button>
+    <button class="ctrl-btn" onclick="sendQ('Open Spotify')">♪ SPOTIFY</button>
+    <button class="ctrl-btn" onclick="sendQ('Open Roblox')">◈ ROBLOX</button>
+    <button class="ctrl-btn" onclick="sendQ('Take a screenshot')">◉ SCREENSHOT</button>
+    <button class="ctrl-btn" onclick="sendQ('What\'s on my screen')">◎ SCREEN VISION</button>
+    <button class="ctrl-btn" onclick="sendQ('Open my study workspace')">◆ STUDY MODE</button>
+    <button class="ctrl-btn" onclick="sendQ('Open my gaming workspace')">◈ GAME MODE</button>
+  </div>
+
+</div>
+
+<!-- Chat toggle -->
+<button id="chat-toggle" onclick="toggleChat()">⌨</button>
+
+<!-- Floating chat -->
+<div id="chat-box">
+  <div class="chat-header" id="drag-handle">
+    <div class="chat-title"><div class="chat-title-dot"></div>JARVIS CHAT INTERFACE</div>
+    <div class="chat-hdr-btns">
+      <button class="chat-hdr-btn" onclick="clearChat()">CLR</button>
+      <button class="chat-hdr-btn" onclick="toggleChat()">✕</button>
+    </div>
+  </div>
+  <div id="chat-messages"></div>
+  <div id="chat-typing">
+    <div class="msg-av" style="background:rgba(0,212,255,0.08);border:1px solid var(--border2);color:var(--accent);width:26px;height:26px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;letter-spacing:1px;margin-top:2px;flex-shrink:0;font-family:'Rajdhani',sans-serif;font-weight:700">J</div>
+    <div class="typing-bubble">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <textarea id="chat-input" placeholder="Input command..." rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button id="chat-send" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<!-- Context panel -->
+<div id="ctx-panel">
+  <div class="ctx-hdr">
+    <div class="ctx-title" id="ctx-title">CONTEXT DATA</div>
+    <button class="ctx-close" onclick="closeCtx()">✕ CLOSE</button>
+  </div>
+  <div class="ctx-body" id="ctx-body"></div>
+</div>
+
+<!-- Confirm -->
+<div id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="cb cb-y" onclick="doConfirm(true)">CONFIRM</button>
+      <button class="cb cb-n" onclick="doConfirm(false)">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Particle orb ──────────────────────────────────────────────
+const orbCanvas = document.getElementById('orb-canvas')
+const orbCtx = orbCanvas.getContext('2d')
+const W = 300, H = 300, CX = W/2, CY = H/2
+
+const particles = []
+const PARTICLE_COUNT = 280
+let orbState = 'idle'
+let animFrame = 0
+
+function initParticles() {
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    const angle = Math.random() * Math.PI * 2
+    const radius = 20 + Math.random() * 110
+    const speed = (0.002 + Math.random() * 0.008) * (Math.random() > 0.5 ? 1 : -1)
+    const size = 0.5 + Math.random() * 2
+    const opacity = 0.3 + Math.random() * 0.7
+    const layer = Math.random() > 0.7 ? 'outer' : 'inner'
+    particles.push({ angle, radius, speed, size, opacity, layer,
+      baseRadius: radius, pulseOffset: Math.random() * Math.PI * 2 })
+  }
+}
+
+function drawOrb() {
+  orbCtx.clearRect(0, 0, W, H)
+  animFrame++
+
+  const t = animFrame * 0.016
+
+  // State-based colors
+  let coreColor, particleColor, glowColor
+  if (orbState === 'listening') {
+    coreColor = 'rgba(0,212,255,0.9)'
+    particleColor = [0, 212, 255]
+    glowColor = 'rgba(0,212,255,0.4)'
+  } else if (orbState === 'thinking') {
+    coreColor = 'rgba(255,170,0,0.9)'
+    particleColor = [255, 170, 0]
+    glowColor = 'rgba(255,170,0,0.3)'
+  } else if (orbState === 'speaking') {
+    coreColor = 'rgba(0,255,204,0.9)'
+    particleColor = [0, 255, 204]
+    glowColor = 'rgba(0,255,204,0.4)'
+  } else {
+    coreColor = 'rgba(0,180,220,0.8)'
+    particleColor = [0, 212, 255]
+    glowColor = 'rgba(0,212,255,0.25)'
+  }
+
+  // Outer glow
+  const outerGrad = orbCtx.createRadialGradient(CX, CY, 0, CX, CY, 140)
+  outerGrad.addColorStop(0, glowColor)
+  outerGrad.addColorStop(0.5, 'rgba(0,50,80,0.1)')
+  outerGrad.addColorStop(1, 'transparent')
+  orbCtx.fillStyle = outerGrad
+  orbCtx.fillRect(0, 0, W, H)
+
+  // Particles
+  const speedMult = orbState === 'listening' ? 3 : orbState === 'thinking' ? 2 : orbState === 'speaking' ? 2.5 : 1
+
+  for (const p of particles) {
+    p.angle += p.speed * speedMult
+
+    const pulseMult = orbState === 'speaking'
+      ? 1 + Math.sin(t * 8 + p.pulseOffset) * 0.15
+      : 1 + Math.sin(t * 2 + p.pulseOffset) * 0.05
+
+    const r = p.baseRadius * pulseMult
+    const x = CX + Math.cos(p.angle) * r
+    const y = CY + Math.sin(p.angle) * r * 0.6
+
+    const distToCenter = Math.sqrt((x - CX) ** 2 + (y - CY) ** 2)
+    const depth = 1 - (distToCenter / 150)
+    const alpha = p.opacity * Math.max(0.1, depth)
+
+    orbCtx.beginPath()
+    orbCtx.arc(x, y, p.size * (0.5 + depth * 0.8), 0, Math.PI * 2)
+    orbCtx.fillStyle = `rgba(${particleColor[0]},${particleColor[1]},${particleColor[2]},${alpha})`
+    orbCtx.fill()
+  }
+
+  // Core sphere
+  const coreSize = 45 + (orbState === 'listening' ? 8 : orbState === 'speaking' ? Math.sin(t * 10) * 6 : 0)
+  const coreGrad = orbCtx.createRadialGradient(CX - 12, CY - 12, 0, CX, CY, coreSize)
+  coreGrad.addColorStop(0, 'rgba(255,255,255,0.9)')
+  coreGrad.addColorStop(0.3, coreColor)
+  coreGrad.addColorStop(0.7, glowColor)
+  coreGrad.addColorStop(1, 'transparent')
+  orbCtx.beginPath()
+  orbCtx.arc(CX, CY, coreSize, 0, Math.PI * 2)
+  orbCtx.fillStyle = coreGrad
+  orbCtx.fill()
+
+  // Rotating rings
+  for (let ri = 0; ri < 3; ri++) {
+    const ringR = 60 + ri * 25
+    const ringAngle = t * (0.3 + ri * 0.15) * (ri % 2 ? 1 : -1)
+    orbCtx.save()
+    orbCtx.translate(CX, CY)
+    orbCtx.rotate(ringAngle)
+    orbCtx.scale(1, 0.35)
+    orbCtx.beginPath()
+    orbCtx.arc(0, 0, ringR, 0, Math.PI * 2)
+    orbCtx.strokeStyle = `rgba(${particleColor[0]},${particleColor[1]},${particleColor[2]},${0.15 + ri * 0.05})`
+    orbCtx.lineWidth = 1
+    orbCtx.stroke()
+    orbCtx.restore()
+  }
+
+  requestAnimationFrame(drawOrb)
+}
+
+// Background particle field
+const bgCanvas = document.getElementById('particle-canvas')
+bgCanvas.width = window.innerWidth
+bgCanvas.height = window.innerHeight
+const bgCtx = bgCanvas.getContext('2d')
+const bgParticles = []
+
+for (let i = 0; i < 60; i++) {
+  bgParticles.push({
+    x: Math.random() * bgCanvas.width,
+    y: Math.random() * bgCanvas.height,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    size: Math.random() * 1.5,
+    opacity: Math.random() * 0.3
+  })
+}
+
+function drawBg() {
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height)
+  for (const p of bgParticles) {
+    p.x += p.vx; p.y += p.vy
+    if (p.x < 0) p.x = bgCanvas.width
+    if (p.x > bgCanvas.width) p.x = 0
+    if (p.y < 0) p.y = bgCanvas.height
+    if (p.y > bgCanvas.height) p.y = 0
+    bgCtx.beginPath()
+    bgCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+    bgCtx.fillStyle = `rgba(0,212,255,${p.opacity})`
+    bgCtx.fill()
+  }
+  requestAnimationFrame(drawBg)
+}
+
+window.addEventListener('resize', () => {
+  bgCanvas.width = window.innerWidth
+  bgCanvas.height = window.innerHeight
+})
+
+// ── Mode system ───────────────────────────────────────────────
+let currentMode = ''
+let researchStartTime = null
+let researchElapsedInterval = null
+let focusEndTime = null
+let focusInterval = null
+
+function setMode(mode, context = {}) {
+  if (currentMode === mode && mode !== 'research' && mode !== 'focus') return
+  currentMode = mode
+
+  const indicator = document.getElementById('mode-indicator')
+  if (indicator) {
+    indicator.textContent = mode.toUpperCase()
+    indicator.className = mode
+  }
+
+  document.querySelectorAll('[data-modes]').forEach(el => {
+    const modes = el.dataset.modes.split(',')
+    if (modes.includes(mode)) {
+      el.classList.remove('mode-hidden')
+      el.classList.add('mode-visible')
+      if (el.id === 'focus-overlay') el.style.display = 'flex'
+    } else {
+      el.classList.add('mode-hidden')
+      el.classList.remove('mode-visible')
+      if (el.id === 'focus-overlay') el.style.display = 'none'
+    }
+  })
+
+  if (mode === 'research') {
+    researchStartTime = researchStartTime || Date.now()
+    if (!researchElapsedInterval) {
+      researchElapsedInterval = setInterval(() => {
+        if (!researchStartTime) return
+        const elapsed = Math.floor((Date.now() - researchStartTime) / 1000)
+        const m = Math.floor(elapsed / 60)
+        const s = elapsed % 60
+        const el = document.getElementById('research-elapsed')
+        if (el) el.textContent = `${m}:${s.toString().padStart(2,'0')}`
+      }, 1000)
+    }
+    if (context.topic) {
+      const el = document.getElementById('research-topic')
+      if (el) el.textContent = context.topic.toUpperCase()
+    }
+    if (context.pct !== undefined) {
+      const bar = document.getElementById('research-bar')
+      const pct = document.getElementById('research-pct')
+      if (bar) bar.style.width = context.pct + '%'
+      if (pct) pct.textContent = context.pct + '%'
+    }
+    if (context.subtopic) {
+      const list = document.getElementById('research-subtopics')
+      if (list) {
+        const item = document.createElement('div')
+        item.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:9px;color:var(--text2);padding:3px 0;border-bottom:1px solid var(--border)'
+        const check = document.createElement('span')
+        check.style.color = 'var(--success)'
+        check.textContent = '✓'
+        const label = document.createElement('span')
+        label.textContent = context.subtopic
+        item.appendChild(check)
+        item.appendChild(label)
+        list.appendChild(item)
+        list.scrollTop = list.scrollHeight
+      }
+    }
+    if (context.cost !== undefined) {
+      const el = document.getElementById('research-cost')
+      if (el) el.textContent = '$' + context.cost.toFixed(4)
+    }
+  }
+
+  if (mode === 'idle') {
+    researchStartTime = null
+    if (researchElapsedInterval) { clearInterval(researchElapsedInterval); researchElapsedInterval = null }
+    const list = document.getElementById('research-subtopics')
+    if (list) list.innerHTML = ''
+    const bar = document.getElementById('research-bar')
+    if (bar) bar.style.width = '0%'
+    const pct = document.getElementById('research-pct')
+    if (pct) pct.textContent = '0%'
+    focusEndTime = null
+    if (focusInterval) { clearInterval(focusInterval); focusInterval = null }
+  }
+
+  if (mode === 'messaging' && context.contact) {
+    const el = document.getElementById('msg-contact')
+    if (el) el.textContent = context.contact
+  }
+
+  if (mode === 'browser' || mode === 'vision') {
+    if (typeof updateBrowserPanel === 'function') updateBrowserPanel()
+    if (context.url) {
+      const url = document.getElementById('browser-url')
+      if (url) url.textContent = context.url
+    }
+  }
+
+  if (mode === 'music') {
+    const track = document.getElementById('spotify-track')
+    const artist = document.getElementById('spotify-artist')
+    const mtrack = document.getElementById('music-track')
+    const martist = document.getElementById('music-artist')
+    if (mtrack && track) mtrack.textContent = track.textContent.replace(/^♪ /, '')
+    if (martist && artist) martist.textContent = artist.textContent
+  }
+
+  if (['business', 'mission', 'learning'].includes(mode)) {
+    updateBusinessDashboard()
+  }
+
+  if (mode === 'focus' && context.minutes) {
+    focusEndTime = Date.now() + context.minutes * 60 * 1000
+    const dots = document.getElementById('focus-dots')
+    if (dots) {
+      dots.innerHTML = ''
+      for (let i = 0; i < 4; i++) {
+        const dot = document.createElement('div')
+        dot.style.cssText = 'width:6px;height:6px;border-radius:50%;background:var(--border2)'
+        if (i === 0) dot.style.background = 'var(--accent)'
+        dots.appendChild(dot)
+      }
+    }
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((focusEndTime - Date.now()) / 1000))
+      const m = Math.floor(remaining / 60)
+      const s = remaining % 60
+      const el = document.getElementById('focus-time')
+      if (el) el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`
+    }
+    tick()
+    if (focusInterval) clearInterval(focusInterval)
+    focusInterval = setInterval(tick, 1000)
+  }
+}
+
+function updateBusinessDashboard() {
+  fetch('/api/business').then(r => r.json()).then(d => {
+    const next = document.getElementById('biz-next')
+    if (next) next.textContent = d.next_move || 'Create the first mission.'
+    const missionCount = document.getElementById('biz-mission-count')
+    const taskCount = document.getElementById('biz-task-count')
+    const oppCount = document.getElementById('biz-opp-count')
+    if (missionCount) missionCount.textContent = (d.missions || []).length
+    if (taskCount) taskCount.textContent = (d.tasks || []).length
+    if (oppCount) oppCount.textContent = (d.opportunities || []).length
+
+    const list = document.getElementById('biz-missions')
+    if (!list) return
+    list.innerHTML = ''
+    const missions = d.missions || []
+    if (!missions.length) {
+      const empty = document.createElement('div')
+      empty.style.cssText = 'color:var(--text3);font-size:10px;line-height:1.4'
+      empty.textContent = 'No missions yet. Create one to give Jarvis a goal.'
+      list.appendChild(empty)
+    } else {
+      missions.slice(0, 4).forEach(m => {
+      const item = document.createElement('div')
+      item.style.cssText = 'border:1px solid var(--border);border-radius:4px;padding:7px;background:rgba(0,212,255,0.04)'
+      const title = document.createElement('div')
+      title.style.cssText = 'color:var(--accent);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+      title.textContent = m.title || 'Untitled mission'
+      const action = document.createElement('div')
+      action.style.cssText = 'color:var(--text3);font-size:9px;margin-top:3px;line-height:1.35'
+      action.textContent = m.next_action || 'Define next action'
+      item.appendChild(title)
+      item.appendChild(action)
+      list.appendChild(item)
+      })
+    }
+
+    const detail = document.getElementById('biz-detail')
+    if (detail) {
+      const selected = d.selected_mission
+      if (!selected || !selected.mission) {
+        detail.textContent = 'No active mission selected.'
+      } else {
+        detail.innerHTML = ''
+        const title = document.createElement('div')
+        title.style.cssText = 'color:var(--accent);font-size:10px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+        title.textContent = selected.mission.title || 'Untitled mission'
+        detail.appendChild(title)
+        ;(selected.tasks || []).slice(0, 3).forEach(t => {
+          const row = document.createElement('div')
+          row.textContent = '• ' + t.title
+          detail.appendChild(row)
+        })
+      }
+    }
+
+    const proposals = document.getElementById('biz-proposals')
+    if (proposals) {
+      proposals.innerHTML = ''
+      const pending = d.proposals || []
+      if (!pending.length) {
+        const empty = document.createElement('div')
+        empty.style.cssText = 'color:var(--text3);font-size:9px'
+        empty.textContent = 'No pending proposals.'
+        proposals.appendChild(empty)
+      } else {
+        pending.slice(0, 3).forEach(p => {
+          const item = document.createElement('div')
+          item.style.cssText = 'border:1px solid var(--border);border-radius:4px;padding:6px;background:rgba(255,170,0,0.04);font-size:9px;color:var(--text2)'
+          const title = document.createElement('div')
+          title.style.cssText = 'color:var(--warning);white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+          title.textContent = `#${p.id} ${p.title}`
+          const action = document.createElement('button')
+          action.className = 'ctrl-btn'
+          action.style.cssText = 'margin-top:5px;padding:5px 7px;width:100%'
+          action.textContent = 'APPROVE'
+          action.onclick = () => sendQuick(`approve proposal ${p.id}`)
+          item.appendChild(title)
+          item.appendChild(action)
+          proposals.appendChild(item)
+        })
+      }
+    }
+  }).catch(() => {})
+}
+
+// ── WebSocket ─────────────────────────────────────────────────
+let ws = null, connected = false, pendingCmd = null
+let isListening = false, chatOpen = false
+let reqCount = 0, startTime = Date.now(), _reqStartTime = 0
+
+// Deduplication: drop jarvis messages with identical content arriving within
+// 1.5 s of each other. Defense-in-depth — the server already deduplicates,
+// but this catches any edge case that slips through.
+let _lastJarvisMsg = { content: '', t: 0 }
+
+// The server sends an initial greeting on every WebSocket connect. During
+// a server restart the browser reconnects 2-3 times, producing duplicate
+// "Good to have you back" bubbles. Track receipt and drop subsequent ones.
+let _greetingReceived = false
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`)
+  ws.onopen = () => { connected = true; setStatus('online') }
+  ws.onclose = () => { connected = false; setStatus('offline'); setTimeout(connect, 3000) }
+  ws.onerror = () => { connected = false; setStatus('offline') }
+  ws.onmessage = e => handleMsg(JSON.parse(e.data))
+}
+
+function handleMsg(d) {
+  // Suppress the initial greeting on WebSocket reconnects (server restarts).
+  if (d.initial === true) {
+    if (_greetingReceived) return
+    _greetingReceived = true
+  }
+  if (d.type === 'mode_change') {
+    setMode(d.mode, d.context || {})
+  } else if (d.type === 'message' && d.role === 'user') {
+    // Spoken command (or another client's message) — show it as a user bubble.
+    if (!chatOpen) openChat()
+    setStatus('thinking'); setOrbState('thinking')
+    addMsg('user', d.content)
+    addLog('VOICE: ' + d.content.slice(0, 40))
+  } else if (d.type === 'message' && d.role === 'jarvis') {
+    // Deduplicate: same content from two pipelines within 10 s → drop the second
+    const now = Date.now()
+    if (d.content === _lastJarvisMsg.content && now - _lastJarvisMsg.t < 10000) {
+      console.debug('[DEDUP] suppressed duplicate jarvis message:', d.content.slice(0, 40))
+      return
+    }
+    _lastJarvisMsg = { content: d.content, t: now }
+
+    if (_reqStartTime) {
+      document.getElementById('session-latency').textContent = (now - _reqStartTime) + 'ms'
+      _reqStartTime = 0
+    }
+
+    setStatus('online'); setOrbState('speaking')
+    if (!chatOpen) showResponse(d.content)
+    addMsg('jarvis', d.content, d.model)
+    if (d.content.includes('Ready to send to')) {
+      const match = d.content.match(/Ready to send to (.+?): '(.+?)'\./)
+      if (match) {
+        setMode('messaging', { contact: match[1] })
+        const draft = document.getElementById('msg-draft')
+        const contact = document.getElementById('msg-contact')
+        if (draft) draft.textContent = match[2]
+        if (contact) contact.textContent = match[1]
+      }
+    }
+    document.getElementById('last-model').textContent = (d.model || '').toUpperCase().slice(0, 8) || '--'
+    addLog('RESPONSE: ' + d.content.slice(0, 40) + '...', true)
+    const dur = Math.min(Math.max(d.content.length * 50, 2000), 7000)
+    setTimeout(() => { setOrbState('idle'); showIdle() }, dur)
+  } else if (d.type === 'typing' && d.active) {
+    setStatus('thinking'); setOrbState('thinking')
+  } else if (d.type === 'searching' && d.active) {
+    setOrbState('thinking'); showResponse('Searching the web...')
+  } else if (d.type === 'confirm') {
+    setOrbState('idle'); showConfirm(d.content, d.original_command)
+  } else if (d.type === 'mute_state') {
+    setMuteState(d.muted)
+  }
+}
+
+function handleCtx(content) {
+  if (content.length > 350) showCtxCard('JARVIS RESPONSE', content)
+  else if (content.toLowerCase().includes('celsius') || content.toLowerCase().includes('forecast')) showCtxCard('WEATHER DATA', content)
+  else if (content.toLowerCase().includes('unread') || content.toLowerCase().includes('subject:')) showCtxCard('INBOX DATA', content)
+}
+
+// ── Send ───────────────────────────────────────────────────────
+function send(text) {
+  if (!text.trim() || !connected) return
+  reqCount++
+  document.getElementById('req-count').textContent = reqCount
+  document.getElementById('session-turns').textContent = reqCount
+  document.getElementById('last-cmd').textContent = text
+  _reqStartTime = Date.now()
+  addMsg('user', text)
+  setOrbState('thinking'); setStatus('thinking')
+  addLog('INPUT: ' + text.slice(0, 40))
+  ws.send(JSON.stringify({ message: text }))
+}
+
+function sendQ(cmd) { send(cmd); if (!chatOpen) openChat() }
+function sendQuick(cmd) { send(cmd) }
+function sendChat() {
+  const inp = document.getElementById('chat-input')
+  const t = inp.value.trim()
+  if (t) { send(t); inp.value = ''; inp.style.height = 'auto' }
+}
+
+// ── Orb interaction ────────────────────────────────────────────
+// The server-side AlwaysListener (Deepgram) handles all voice capture
+// continuously. The orb is a shortcut to open the chat input — using the
+// browser's SpeechRecognition here in parallel caused every spoken command
+// to be processed twice (once via WebSocket, once via AlwaysListener),
+// producing duplicate Jarvis responses.
+function toggleMute() {
+  if (ws && ws.readyState === WebSocket.OPEN)
+    ws.send(JSON.stringify({ type: 'mute_toggle' }))
+}
+
+function setMuteState(muted) {
+  const btn = document.getElementById('mute-btn')
+  const lbl = document.getElementById('mute-label')
+  const dot = document.getElementById('status-dot')
+  const txt = document.getElementById('status-txt')
+  if (muted) {
+    btn.style.borderColor = 'var(--danger)'
+    btn.style.color = 'var(--danger)'
+    btn.style.background = 'rgba(255,51,68,0.08)'
+    lbl.textContent = 'MUTED'
+    dot.className = 'status-dot offline'
+    txt.textContent = 'MUTED'
+    document.getElementById('hdr-status-txt').textContent = 'MUTED'
+  } else {
+    btn.style.borderColor = ''
+    btn.style.color = ''
+    btn.style.background = ''
+    lbl.textContent = 'MUTE'
+    dot.className = 'status-dot'
+    txt.textContent = 'ONLINE'
+    document.getElementById('hdr-status-txt').textContent = 'SYSTEMS NOMINAL'
+  }
+}
+
+function toggleListen() { isListening ? stopListen() : startListen() }
+
+function startListen() {
+  isListening = true; setOrbState('listening'); setStatus('listening')
+  document.getElementById('mic-label').textContent = 'LISTENING'
+  document.getElementById('mic-btn').classList.add('active')
+  showResponse('JARVIS IS LISTENING — SAY HIS NAME')
+  openChat()
+  // Auto-reset the orb after 8 s so it doesn't stay in listening state forever
+  window._listenTimeout = setTimeout(() => stopListen(), 8000)
+}
+
+function stopListen() {
+  isListening = false; setOrbState('idle'); setStatus('online')
+  document.getElementById('mic-label').textContent = 'LISTEN'
+  document.getElementById('mic-btn').classList.remove('active')
+  clearTimeout(window._listenTimeout)
+}
+
+// ── State ──────────────────────────────────────────────────────
+function setOrbState(s) {
+  orbState = s
+  const el = document.getElementById('orb-area')
+  el.className = s !== 'idle' ? s : ''
+}
+
+function setStatus(s) {
+  const dot = document.getElementById('status-dot')
+  const txt = document.getElementById('status-txt')
+  dot.className = 'status-dot'
+  const m = { online:['','ONLINE'], offline:['offline','OFFLINE'], thinking:['thinking','PROCESSING'], listening:['listening','LISTENING'], speaking:['','SPEAKING'] }
+  const [c, l] = m[s] || ['','ONLINE']
+  if (c) dot.classList.add(c)
+  txt.textContent = l
+  document.getElementById('hdr-status-txt').textContent = l === 'ONLINE' ? 'SYSTEMS NOMINAL' : l
+}
+
+function showResponse(t) {
+  const el = document.getElementById('response-text')
+  el.className = 'show'
+  el.textContent = t.length > 160 ? t.slice(0, 160) + '...' : t
+}
+function showIdle() {
+  const el = document.getElementById('response-text')
+  el.className = 'idle show'
+  el.textContent = 'SAY "HEY JARVIS" OR TAP THE ORB'
+}
+
+// ── Chat ───────────────────────────────────────────────────────
+function toggleChat() { chatOpen ? closeChat() : openChat() }
+function openChat() {
+  chatOpen = true
+  document.getElementById('chat-box').classList.add('open')
+  document.getElementById('chat-toggle').classList.add('on')
+  document.getElementById('chat-toggle').textContent = '✕'
+  setTimeout(() => document.getElementById('chat-input').focus(), 250)
+}
+function closeChat() {
+  chatOpen = false
+  document.getElementById('chat-box').classList.remove('open')
+  document.getElementById('chat-toggle').classList.remove('on')
+  document.getElementById('chat-toggle').textContent = '⌨'
+}
+function clearChat() { document.getElementById('chat-messages').innerHTML = '' }
+
+function addMsg(role, content, model) {
+  const msgs = document.getElementById('chat-messages')
+  const typing = document.getElementById('chat-typing')
+  typing.classList.remove('on')
+  const d = document.createElement('div')
+  d.className = `msg ${role}`
+  const av = role === 'jarvis'
+    ? `<div class="msg-av" style="background:rgba(0,212,255,0.08);border:1px solid var(--border2);color:var(--accent);width:26px;height:26px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;letter-spacing:1px;margin-top:2px;flex-shrink:0;font-family:'Rajdhani',sans-serif;font-weight:700">J</div>`
+    : `<div class="msg-av" style="background:rgba(0,255,204,0.08);border:1px solid rgba(0,255,204,0.2);color:var(--accent3);width:26px;height:26px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:2px;flex-shrink:0">▶</div>`
+  const tag = getTag(model)
+  const html = content.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent)">$1</strong>').replace(/\n/g, '<br>')
+  d.innerHTML = `${av}<div class="msg-body"><div class="msg-bubble">${html}</div>${tag ? `<div class="msg-tag ${tag.c}">${tag.l}</div>` : ''}</div>`
+  msgs.appendChild(d)
+  msgs.scrollTop = msgs.scrollHeight
+  if (role === 'user') setTimeout(() => { typing.classList.add('on'); msgs.scrollTop = msgs.scrollHeight }, 100)
+}
+
+function getTag(m) {
+  if (!m) return null
+  if (m.includes('opus')) return { c:'t-opus', l:'OPUS' }
+  if (m.includes('sonnet')) return { c:'t-sonnet', l:'SONNET' }
+  if (m === 'mac_agent' || m === 'mac_control') return { c:'t-mac', l:'MAC' }
+  if (m === 'instant') return { c:'t-instant', l:'INSTANT' }
+  if (m === 'research' || m === 'gmail') return { c:'t-web', l:'LIVE' }
+  if (m === 'memory') return { c:'t-mem', l:'MEM' }
+  if (m === 'self_code' || m === 'self_code_progress') return { c:'t-mem', l:'SELF-HEAL' }
+  return null
+}
+
+// ── Context panel ──────────────────────────────────────────────
+function showCtxCard(title, content) {
+  document.getElementById('ctx-title').textContent = title
+  const fmt = content.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent)">$1</strong>').replace(/\n/g, '<br>')
+  document.getElementById('ctx-body').innerHTML = `<div class="ctx-card"><div class="ctx-card-label">${title}</div>${fmt}</div>`
+  document.getElementById('ctx-panel').classList.add('open')
+}
+function closeCtx() { document.getElementById('ctx-panel').classList.remove('open') }
+
+// ── Confirm ────────────────────────────────────────────────────
+function showConfirm(msg, cmd) {
+  pendingCmd = cmd
+  document.getElementById('confirm-msg').textContent = msg
+  document.getElementById('confirm-overlay').classList.add('show')
+}
+function doConfirm(yes) {
+  document.getElementById('confirm-overlay').classList.remove('show')
+  if (yes && pendingCmd) { send(pendingCmd + ' confirmed'); addMsg('user', '✓ Confirmed') }
+  else addMsg('jarvis', 'Cancelled.')
+  pendingCmd = null
+}
+
+// ── Log feed ───────────────────────────────────────────────────
+const logFeed = document.getElementById('log-feed')
+
+function addLog(txt, highlight = false) {
+  const t = new Date().toTimeString().slice(0, 8)
+  const d = document.createElement('div')
+  d.className = 'log-line' + (highlight ? ' highlight' : '')
+  d.textContent = `${t} ${txt}`
+  logFeed.appendChild(d)
+  while (logFeed.children.length > 200) logFeed.removeChild(logFeed.firstChild)
+  const isNearBottom = logFeed.scrollHeight - logFeed.scrollTop - logFeed.clientHeight < 50
+  if (isNearBottom) logFeed.scrollTop = logFeed.scrollHeight
+}
+
+// ── Draggable chat ─────────────────────────────────────────────
+const handle = document.getElementById('drag-handle')
+const chatBox = document.getElementById('chat-box')
+let drag = false, dx = 0, dy = 0, sl = 0, st = 0
+
+handle.addEventListener('mousedown', e => {
+  drag = true; dx = e.clientX; dy = e.clientY
+  const r = chatBox.getBoundingClientRect()
+  sl = r.left; st = r.top
+  chatBox.style.transition = 'none'
+  chatBox.style.right = 'auto'; chatBox.style.bottom = 'auto'
+  chatBox.style.left = sl + 'px'; chatBox.style.top = st + 'px'
+})
+document.addEventListener('mousemove', e => {
+  if (!drag) return
+  chatBox.style.left = (sl + e.clientX - dx) + 'px'
+  chatBox.style.top = (st + e.clientY - dy) + 'px'
+})
+document.addEventListener('mouseup', () => { drag = false; chatBox.style.transition = '' })
+
+// ── Clock + uptime ─────────────────────────────────────────────
+function updateClock() {
+  const n = new Date()
+  document.getElementById('clock').textContent = n.toTimeString().slice(0, 8)
+  document.getElementById('hdr-date').textContent = n.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }).toUpperCase()
+  const up = Math.floor((Date.now() - startTime) / 1000)
+  const h = String(Math.floor(up / 3600)).padStart(2, '0')
+  const m = String(Math.floor((up % 3600) / 60)).padStart(2, '0')
+  const s = String(up % 60).padStart(2, '0')
+  document.getElementById('uptime').textContent = `${h}:${m}:${s}`
+}
+setInterval(updateClock, 1000)
+updateClock()
+
+// ── System stats (real data from /api/stats) ───────────────────
+function updateStats() {
+  fetch('/api/stats').then(r => r.json()).then(d => {
+    // CPU
+    const cpu = d.cpu_percent ?? null
+    document.getElementById('cpu-val').textContent = cpu !== null ? cpu + '%' : '—'
+    document.getElementById('cpu-bar').style.width = (cpu ?? 0) + '%'
+
+    // RAM
+    const ram = d.ram_percent ?? null
+    const ramLabel = (d.ram_used_gb != null && d.ram_total_gb != null)
+      ? d.ram_used_gb + 'G' : (ram !== null ? ram + '%' : '—')
+    document.getElementById('ram-val').textContent = ramLabel
+    document.getElementById('ram-bar').style.width = (ram ?? 0) + '%'
+
+    // Disk
+    const disk = d.disk_percent ?? null
+    document.getElementById('disk-val').textContent = disk !== null ? disk + '%' : '—'
+    document.getElementById('disk-bar').style.width = (disk ?? 0) + '%'
+
+    // Battery
+    const bat = d.battery_percent ?? null
+    document.getElementById('bat-val').textContent = bat !== null ? bat + '%' : '—'
+    const batBar = document.getElementById('bat-bar')
+    batBar.style.width = (bat ?? 0) + '%'
+    batBar.style.background = bat !== null && bat < 20
+      ? 'linear-gradient(90deg,#cc0000,var(--danger))'
+      : 'linear-gradient(90deg,var(--accent2),var(--accent))'
+    const chargeEl = document.getElementById('bat-charge')
+    if (chargeEl) chargeEl.style.display = d.battery_charging ? 'inline' : 'none'
+
+    // Weather
+    const wVal = document.getElementById('weather-val')
+    if (d.weather_temp !== null && d.weather_temp !== undefined) {
+      wVal.textContent = d.weather_temp + '°C  ' + (d.weather_desc || '')
+    } else {
+      wVal.textContent = '—'
+    }
+
+    // Spotify
+    if (d.spotify_playing && d.spotify_track) {
+      document.getElementById('spotify-track').textContent = '♪ ' + d.spotify_track
+      document.getElementById('spotify-artist').textContent = d.spotify_artist || '—'
+      document.getElementById('music-track').textContent = d.spotify_track
+      document.getElementById('music-artist').textContent = d.spotify_artist || '—'
+      document.getElementById('music-playpause').textContent = '▐▐'
+    } else {
+      document.getElementById('spotify-track').textContent = 'Nothing playing'
+      document.getElementById('spotify-artist').textContent = '—'
+      document.getElementById('music-track').textContent = 'Nothing playing'
+      document.getElementById('music-artist').textContent = '—'
+      document.getElementById('music-playpause').textContent = '▶'
+    }
+
+    // Next event
+    if (d.next_event_title) {
+      document.getElementById('event-title').textContent = d.next_event_title
+      const when = d.next_event_today === false ? 'Tomorrow ' : ''
+      document.getElementById('event-time').textContent = when + (d.next_event_time || '—')
+      const events = document.getElementById('calendar-events')
+      if (events) {
+        events.innerHTML = ''
+        const item = document.createElement('div')
+        item.style.cssText = 'border:1px solid var(--border);border-radius:4px;padding:8px;background:rgba(0,212,255,0.04)'
+        const title = document.createElement('div')
+        title.style.cssText = 'color:var(--accent);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
+        title.textContent = d.next_event_title
+        const time = document.createElement('div')
+        time.style.cssText = 'color:var(--text3);font-size:9px;letter-spacing:1px;margin-top:3px'
+        time.textContent = when + (d.next_event_time || '—')
+        item.appendChild(title)
+        item.appendChild(time)
+        events.appendChild(item)
+      }
+    } else {
+      document.getElementById('event-title').textContent = 'Nothing scheduled'
+      document.getElementById('event-time').textContent = '—'
+      const events = document.getElementById('calendar-events')
+      if (events) events.innerHTML = '<div style="color:var(--text3);font-size:10px">Nothing scheduled.</div>'
+    }
+
+    // Jarvis status → drive orb (only when orb is idle, don't override active states)
+    if (orbState === 'idle' || orbState === 'listening') {
+      if (d.jarvis_status === 'speaking') setOrbState('speaking')
+      else if (d.jarvis_status === 'listening') setOrbState('idle')
+    }
+
+    // Token usage
+    if (d.session_tokens !== undefined) {
+      document.getElementById('session-tokens').textContent =
+        d.session_tokens.toLocaleString()
+      document.getElementById('session-cost').textContent =
+        '$' + (d.session_cost || 0).toFixed(4)
+      document.getElementById('last-call-cost').textContent =
+        d.last_call_tokens ? d.last_call_tokens.toLocaleString() + ' tok' : '—'
+      document.getElementById('cache-read').textContent =
+        d.cache_read_tokens ? d.cache_read_tokens.toLocaleString() + ' tok' : '—'
+      document.getElementById('cache-write').textContent =
+        d.cache_write_tokens ? d.cache_write_tokens.toLocaleString() + ' tok' : '—'
+      const pct = Math.min((d.session_cost || 0) / 1.0 * 100, 100)
+      document.getElementById('cost-bar').style.width = pct + '%'
+      if ((d.session_cost || 0) > 0.50) {
+        document.getElementById('cost-bar').style.background =
+          'linear-gradient(90deg,#cc0000,var(--danger))'
+      }
+    }
+
+  }).catch(() => {})
+
+  // Keep session user and mute state in sync
+  fetch('/api/status').then(r => r.json()).then(d => {
+    document.getElementById('session-user').textContent = (d.user || 'LEON').toUpperCase()
+    setMuteState(!!d.muted)
+    if (d.mode) setMode(d.mode)
+    if (['business', 'mission', 'learning'].includes(d.mode)) updateBusinessDashboard()
+    if (['browser', 'vision'].includes(d.mode)) updateBrowserPanel()
+    if (d.browser) {
+      const st = document.getElementById('browser-state')
+      const url = document.getElementById('browser-url')
+      if (st) st.textContent = d.browser.active ? 'ACTIVE' : (d.browser.available ? 'IDLE' : 'OFFLINE')
+      if (url) url.textContent = d.browser.url || (d.browser.available ? 'no page open' : 'playwright not installed')
+    }
+    if (d.screen_app !== undefined) {
+      const appEl = document.getElementById('active-app')
+      const winEl = document.getElementById('active-window')
+      if (appEl) appEl.textContent = d.screen_app || '—'
+      if (winEl) winEl.textContent = (d.screen_title || '—').slice(0, 35)
+    }
+  }).catch(() => {})
+}
+function updateBrowserPanel() {
+  fetch('/api/browser').then(r => r.json()).then(d => {
+    const st = document.getElementById('browser-state')
+    const url = document.getElementById('browser-url')
+    const s = d.status || {}
+    if (st) st.textContent = s.active ? 'ACTIVE' : (s.available ? 'IDLE' : 'OFFLINE')
+    if (url) url.textContent = s.url || (s.available ? 'no page open' : 'playwright not installed')
+    const list = document.getElementById('browser-activity')
+    if (!list) return
+    list.innerHTML = ''
+    const hist = d.history || []
+    if (!hist.length) {
+      const empty = document.createElement('div')
+      empty.style.color = 'var(--text3)'
+      empty.textContent = 'no browser actions yet'
+      list.appendChild(empty)
+      return
+    }
+    hist.forEach(h => {
+      const row = document.createElement('div')
+      row.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border);padding:2px 0'
+      const label = (h.action || '').replace('_', ' ')
+      row.textContent = `› ${label}${h.detail ? ': ' + h.detail : ''}`
+      list.appendChild(row)
+    })
+  }).catch(() => {})
+}
+
+setInterval(updateStats, 5000)
+setInterval(updateBusinessDashboard, 15000)
+setInterval(() => { if (['browser','vision'].includes(currentMode)) updateBrowserPanel() }, 4000)
+updateStats()
+updateBusinessDashboard()
+
+// ── Keyboard ───────────────────────────────────────────────────
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat() } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 70) + 'px' }
+
+// ── Init ───────────────────────────────────────────────────────
+initParticles()
+drawOrb()
+drawBg()
+connect()
+addLog('JARVIS INITIALIZED', true)
+addLog('ALL SYSTEMS NOMINAL', true)
+addLog('WAITING FOR INPUT...')
+</script>
+</body>
+</html>

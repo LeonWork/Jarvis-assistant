@@ -1,0 +1,17 @@
+# Isolated environment for the LLM Guard PII/Anonymize scanner
+# (tools/llmguard_pii_daemon.py, driven by tools/pii_client.py).
+#
+# llm-guard pins `python<3.13` and pulls Presidio + spaCy + a DeBERTa NER model
+# (torch/transformers). None of that builds/runs on the main app's arm64 Python
+# 3.13 (spaCy's blis has no cp313 arm64 wheel). It MUST live in its own Python
+# 3.12 virtualenv and is driven as a long-lived warm subprocess over JSON/stdio,
+# the same isolation pattern as browser-use and gpt-researcher. Do NOT install
+# this into the main .venv.
+#
+# Rebuild (requires a Python 3.12 interpreter — `brew install python@3.12`):
+#   /opt/homebrew/bin/python3.12 -m venv .venv-llmguard-pii
+#   .venv-llmguard-pii/bin/pip install -r requirements-llmguard-pii.txt
+#
+# First run downloads the NER model + spaCy tokenizer (~1GB, cached under
+# ~/.cache/huggingface and the venv). The daemon keeps them warm.
+llm-guard==0.3.16

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  TEMPLATE — not loaded directly. See com.jarvis.assistant.plist for why the
+  paths are placeholders; jarvis_ctl.sh renders both files the same way.
+-->
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>__JARVIS_HOME__</string>
+		<key>PATH</key>
+		<string>__JARVIS_DIR__/.venv/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+		<key>PYTHONUNBUFFERED</key>
+		<string>1</string>
+	</dict>
+	<key>Label</key>
+	<string>com.jarvis.healthcheck</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>-c</string>
+		<string>cd __JARVIS_DIR__ &amp;&amp; exec __JARVIS_DIR__/.venv/bin/python3 -m core.service_health_monitor &gt;&gt; __JARVIS_DIR__/logs/healthcheck.log 2&gt;&amp;1</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StartInterval</key>
+	<integer>120</integer>
+</dict>
+</plist>

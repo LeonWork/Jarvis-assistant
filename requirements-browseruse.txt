@@ -1,0 +1,15 @@
+# Isolated environment for the browser agent (tools/browser_use_daemon.py).
+#
+# browser-use pins OpenAI/Anthropic SDKs, pydantic, and google-* to versions that
+# conflict with the main app's requirements.txt, so it MUST live in its own
+# virtualenv and is driven as a subprocess. Do NOT install this into the main
+# .venv — it will downgrade anthropic and break core/api_client + Gmail/Calendar.
+#
+# Rebuild:
+#   python3 -m venv .venv-browseruse
+#   .venv-browseruse/bin/pip install -r requirements-browseruse.txt
+#
+# browser-use 0.13.x drives Chrome directly over CDP (no Playwright needed);
+# it uses the system Google Chrome and downloads its own helper extensions.
+
+browser-use==0.13.4

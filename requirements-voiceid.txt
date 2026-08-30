@@ -1,0 +1,54 @@
+# Isolated environment for local speaker verification / voice-ID (Voice Session C):
+# SpeechBrain ECAPA-TDNN. Driven the same way as the other isolated stacks
+# (browser-use / gpt-researcher / llmguard / voice): a subprocess boundary, never
+# imported into the main app.
+#
+# WHY NOT PICOVOICE EAGLE: Eagle's SDK requires an AccessKey behind a signup that
+# rejects consumer email domains. Dropped permanently. SpeechBrain needs no
+# account, no key, and no paid tier.
+#
+# WHY A SEPARATE VENV FROM .venv-voice (checked, not assumed):
+#   - `pip install --dry-run speechbrain` into .venv-voice resolves CLEANLY — no
+#     version conflict with pipecat/moonshine/onnxruntime. So this split is a
+#     deliberate design choice, not a forced one.
+#   - .venv-voice is documented as torch-free and ~726MB precisely so the
+#     realtime path (VAD + STT + end-of-turn, measured at 218ms) stays small and
+#     fast to cold-start. speechbrain pulls torch + torchaudio (+~850MB) and
+#     would silently break that stated invariant.
+#   - Speaker-ID runs at a different cadence (once per utterance, or once per
+#     session) than the realtime input pipeline, so it does not need to share a
+#     process with it. Keeping them apart means a torch upgrade here can never
+#     destabilise the measured realtime path.
+#
+# FUTURE: an ONNX export of ECAPA-TDNN would drop torch entirely and could then
+# fold into .venv-voice as a single voice daemon. Not done here — the SpeechBrain
+# checkpoint is the reference implementation and exporting it is its own task.
+#
+# Rebuild:
+#   python3 -m venv .venv-voiceid
+#   .venv-voiceid/bin/pip install -r requirements-voiceid.txt
+#
+# Model weights (first run):
+#   - ECAPA-TDNN (speechbrain/spkrec-ecapa-voxceleb, ~80MB) auto-downloads from
+#     HF into ~/Library/Caches/jarvis/ecapa on first use. After that it runs
+#     fully offline — verified with HF_HUB_OFFLINE=1 plus a socket guard.
+#
+# LICENSING (checked before install):
+#   - speechbrain ............... Apache-2.0
+#   - spkrec-ecapa-voxceleb ..... Apache-2.0 (model card)
+#   Both permit commercial use. NOTE: the checkpoint was TRAINED on VoxCeleb 1+2,
+#   whose own dataset terms are research/non-commercial. The released weights are
+#   nonetheless published under Apache-2.0 by SpeechBrain. For Jarvis (personal,
+#   non-distributed) this is a non-issue; it is recorded here because shipping
+#   these weights in a commercial product would deserve a second look.
+#   - Test audio: LibriSpeech dev-clean, CC BY 4.0 (attribution: Vassil Panayotov
+#     et al.). Not redistributed in this repo — fetched to a local cache.
+
+# Speaker embeddings — ECAPA-TDNN. Pulls torch + torchaudio (CPU wheels on ARM).
+speechbrain>=1.1.0
+
+# Audio file I/O for enrolment/verification samples.
+soundfile>=0.12.1
+
+# Test runner for tests/test_speaker_id.py (this venv is where they actually run).
+pytest>=8.0

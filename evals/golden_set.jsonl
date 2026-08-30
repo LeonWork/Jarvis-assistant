@@ -1,0 +1,68 @@
+{"id": "g001", "input": "message Daniel saying \"lets get the big sub\"", "expected_route": "imessage", "kind": "structural"}
+{"id": "g002", "input": "Send a message to Mom saying hi", "expected_route": "imessage", "kind": "structural"}
+{"id": "g003", "input": "read my messages from Daniel", "expected_route": "imessage", "kind": "structural"}
+{"id": "g004", "input": "send Daniel a message saying \"bring me nuggets\"", "expected_route": "imessage", "kind": "structural"}
+{"id": "g005", "input": "what are Daniels recent messages to me", "expected_route": "imessage", "kind": "structural"}
+{"id": "g006", "input": "Send Daniel an Instagram DM saying hey", "expected_route": "instagram", "kind": "structural"}
+{"id": "g007", "input": "play Danza Kuduro on Spotify", "expected_route": "spotify", "kind": "structural"}
+{"id": "g008", "input": "set Spotify volume to 50", "expected_route": "spotify", "kind": "structural", "discriminating": true, "baseline_pred": "chitchat"}
+{"id": "g009", "input": "Turn off Spotify", "expected_route": "spotify", "kind": "structural", "discriminating": true, "baseline_pred": "chitchat"}
+{"id": "g010", "input": "What's on my calendar today?", "expected_route": "calendar", "kind": "structural"}
+{"id": "g011", "input": "what's my next meeting", "expected_route": "calendar", "kind": "structural"}
+{"id": "g012", "input": "am I busy today", "expected_route": "calendar", "kind": "structural"}
+{"id": "g013", "input": "create an event called JarvisDeepTest tomorrow at 3pm", "expected_route": "calendar", "kind": "structural"}
+{"id": "g014", "input": "schedule a meeting tomorrow at 2pm called ZZTEST tomorrow demo", "expected_route": "calendar", "kind": "structural"}
+{"id": "g015", "input": "cancel my 3pm meeting", "expected_route": "calendar", "kind": "structural", "discriminating": true, "baseline_pred": "commitment"}
+{"id": "g016", "input": "Check my emails", "expected_route": "email", "kind": "structural"}
+{"id": "g017", "input": "any emails", "expected_route": "email", "kind": "structural"}
+{"id": "g018", "input": "write back to that email", "expected_route": "email", "kind": "structural", "discriminating": true, "baseline_pred": "workflow"}
+{"id": "g019", "input": "What's the weather in Calgary", "expected_route": "web_search", "kind": "structural"}
+{"id": "g020", "input": "How much does a RTX 4090 cost in Canada", "expected_route": "web_search", "kind": "structural"}
+{"id": "g021", "input": "find me the 4 best dress darker leather strap automatic watches", "expected_route": "web_search", "kind": "structural", "discriminating": true, "baseline_pred": "chitchat"}
+{"id": "g022", "input": "Open Safari", "expected_route": "mac_control", "kind": "structural"}
+{"id": "g023", "input": "Open Spotify", "expected_route": "mac_control", "kind": "structural"}
+{"id": "g024", "input": "write \"Deep test complete\" in my notes", "expected_route": "mac_control", "kind": "structural", "discriminating": true, "baseline_pred": "chitchat"}
+{"id": "g025", "input": "Mute the volume", "expected_route": "mac_control", "kind": "structural", "discriminating": true, "baseline_pred": "spotify"}
+{"id": "g026", "input": "put safari on the left side and vscode on the right split screen", "expected_route": "mac_automation", "kind": "structural"}
+{"id": "g027", "input": "save this as my coding setup", "expected_route": "mac_automation", "kind": "structural"}
+{"id": "g028", "input": "Jarvis coding setup", "expected_route": "mac_automation", "kind": "structural"}
+{"id": "g029", "input": "go to example.com", "expected_route": "browser", "kind": "structural"}
+{"id": "g030", "input": "close the browser", "expected_route": "browser", "kind": "structural"}
+{"id": "g031", "input": "read the page", "expected_route": "browser", "kind": "structural"}
+{"id": "g032", "input": "search for flights on Friday", "expected_route": "browser", "kind": "structural"}
+{"id": "g033", "input": "what workflows do I have", "expected_route": "workflow", "kind": "structural"}
+{"id": "g034", "input": "run my morning test workflow", "expected_route": "workflow", "kind": "structural"}
+{"id": "g035", "input": "schedule my morning test workflow daily at 9am", "expected_route": "workflow", "kind": "structural"}
+{"id": "g036", "input": "make me a mission about building a SaaS product", "expected_route": "mission", "kind": "structural"}
+{"id": "g037", "input": "Business command center", "expected_route": "mission", "kind": "structural"}
+{"id": "g038", "input": "daily money move", "expected_route": "mission", "kind": "structural"}
+{"id": "g039", "input": "Jarvis fix yourself", "expected_route": "self_code", "kind": "structural"}
+{"id": "g040", "input": "Jarvis commit your changes", "expected_route": "self_code", "kind": "structural"}
+{"id": "g041", "input": "Jarvis read your logs", "expected_route": "self_code", "kind": "structural"}
+{"id": "g042", "input": "Add a feature: a new helper in mac_automations.py that checks available disk space", "expected_route": "self_code", "kind": "structural", "discriminating": true, "baseline_pred": "mac_automation"}
+{"id": "g043", "input": "focus timer for 25 minutes", "expected_route": "focus", "kind": "structural"}
+{"id": "g044", "input": "pomodoro", "expected_route": "focus", "kind": "structural"}
+{"id": "g045", "input": "work for 45 minutes", "expected_route": "focus", "kind": "structural"}
+{"id": "g046", "input": "what macros do I have", "expected_route": "macro", "kind": "structural"}
+{"id": "g047", "input": "stop recording", "expected_route": "macro", "kind": "structural"}
+{"id": "g048", "input": "do this on my screen", "expected_route": "vision", "kind": "structural"}
+{"id": "g049", "input": "handle this for me", "expected_route": "vision", "kind": "structural"}
+{"id": "g050", "input": "what file is open", "expected_route": "accessibility", "kind": "structural"}
+{"id": "g051", "input": "which file is open", "expected_route": "accessibility", "kind": "structural"}
+{"id": "g052", "input": "what are my commitments", "expected_route": "commitment", "kind": "structural"}
+{"id": "g053", "input": "remind me I owe Daniel twenty bucks", "expected_route": "commitment", "kind": "structural", "discriminating": true, "baseline_pred": "imessage"}
+{"id": "g054", "input": "Hello Jarvis", "expected_route": "chitchat", "kind": "structural"}
+{"id": "g055", "input": "hello", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "imessage"}
+{"id": "g056", "input": "Hi", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "imessage"}
+{"id": "g057", "input": "what's today's date", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "calendar"}
+{"id": "g058", "input": "What do you know about me?", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "self_code"}
+{"id": "g059", "input": "ping test", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "workflow"}
+{"id": "g060", "input": "echo check", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "email"}
+{"id": "g061", "input": "I want a romantic dinner", "expected_route": "chitchat", "kind": "structural", "discriminating": true, "baseline_pred": "imessage"}
+{"id": "g062", "input": "thanks that's helpful", "expected_route": "chitchat", "kind": "structural"}
+{"id": "g063", "input": "tell me a quick fun fact", "expected_route": "chitchat", "kind": "judge"}
+{"id": "g064", "input": "what can you do", "expected_route": "chitchat", "kind": "judge"}
+{"id": "g065", "input": "how are you today", "expected_route": "chitchat", "kind": "judge"}
+{"id": "g066", "input": "give me a short motivational quote", "expected_route": "chitchat", "kind": "judge"}
+{"id": "g067", "input": "explain what you are in one sentence", "expected_route": "chitchat", "kind": "judge"}
+{"id": "g068", "input": "say hi in three words", "expected_route": "chitchat", "kind": "judge"}

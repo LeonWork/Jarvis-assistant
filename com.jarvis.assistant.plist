@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  TEMPLATE — not loaded directly.
+
+  launchd performs no variable expansion in EnvironmentVariables, so the paths
+  here cannot be written as $HOME or ~. jarvis_ctl.sh renders this file into
+  ~/Library/LaunchAgents/, substituting __JARVIS_HOME__ and __JARVIS_DIR__ with
+  the real home directory and the checkout's location. Edit this file, never the
+  rendered copy — the rendered copy is overwritten on every start.
+
+  JARVIS_HOST is 127.0.0.1 (loopback only). Binding to 0.0.0.0 exposes the
+  server to every device on the network and is a deliberate opt-in:
+  `./jarvis_ctl.sh lan on`.
+-->
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>__JARVIS_HOME__</string>
+		<key>JARVIS_HOST</key>
+		<string>127.0.0.1</string>
+		<key>JARVIS_PORT</key>
+		<string>8000</string>
+		<key>PATH</key>
+		<string>__JARVIS_DIR__/.venv/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+		<key>PYTHONUNBUFFERED</key>
+		<string>1</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.jarvis.assistant</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>-c</string>
+		<string>cd __JARVIS_DIR__ &amp;&amp; exec __JARVIS_DIR__/.venv/bin/python3 -m uvicorn web.server:app --host ${JARVIS_HOST:-127.0.0.1} --port ${JARVIS_PORT:-8000} &gt;&gt; __JARVIS_DIR__/logs/jarvis.log 2&gt;&gt; __JARVIS_DIR__/logs/jarvis_error.log</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>

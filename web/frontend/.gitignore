@@ -1,0 +1,6 @@
+# Isolated frontend deps — never committed, never touch the Python venv.
+node_modules/
+*.log
+.vite/
+# NOTE: dist/ IS committed so the Python-only FastAPI server can serve the
+# built HUD at /v2 without a node build step at runtime.
