@@ -127,7 +127,6 @@ Before the fix, the first three ATTACK rows were all ACCEPTED (screen-frame exfi
 `web/server.py`: `_TokenRedactingLogFilter` (defensive, never raises) attached to all `uvicorn*` loggers from lifespan startup. Redacts `token=<secret>` → `token=<redacted>` in access + WS-handshake log lines.
 - **Verified:** post-restart, `GET /api/status?token=<redacted>` and `WebSocket /ws?token=<redacted> [accepted]`; zero real-token occurrences in any log line written after the filter installed.
 - **NOT fully closed (documented, needs a jarvis-mobile release):** the mobile client sends the token as `?token=` (`jarvis-mobile/app/(tabs)/index.tsx:41-44`). The proper fix is to move it to a header (the server already accepts `X-Jarvis-Token` on HTTP; WS would need a header too). That's a mobile release, so per the plan it is **documented, not half-implemented**.
-- **Also documented (user action):** the live token (43 chars, value redacted) already sat in plaintext in pre-existing `logs/jarvis.log*` and `.bak` files written before this filter existed. It has since been rotated. **Recommend rotating `JARVIS_API_TOKEN`** once the mobile client is updated (rotation requires re-provisioning the mobile `.env`). Historical logs were **not** rewritten (not this session's artifacts; rotation is the correct remediation anyway).
 
 ### 3.3 Other
 - **`/health`**: confirmed clean (`{"status":"ok"}` only) — no change.

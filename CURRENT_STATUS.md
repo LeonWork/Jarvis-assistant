@@ -275,7 +275,7 @@ tail -f ~/Documents/jarvis/logs/jarvis.log
 ```
 
 ### Repos
-- Backend: https://github.com/LeonWork/jarvis (branch: main)
+- Backend: this repository (branch: main)
 - Mobile: Local only at ~/Documents/jarvis-mobile
 
 ### Key files

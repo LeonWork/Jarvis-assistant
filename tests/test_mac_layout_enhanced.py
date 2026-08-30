@@ -58,7 +58,7 @@ def test_parse_safari_capture(engine):
         "@WIN;0;33;736;882;1\n"
         "https://claude.ai/chat/abc\n"
         "http://localhost:8000/\n"
-        "https://github.com/LeonWork/jarvis\n"
+        "https://github.com/example/jarvis\n"
         "@WIN;800;33;1400;600;2\n"
         "https://a.example/\n"
         "https://b.example/\n"
@@ -73,7 +73,7 @@ def test_parse_safari_capture(engine):
     assert e0["tabs"] == [
         "https://claude.ai/chat/abc",
         "http://localhost:8000/",
-        "https://github.com/LeonWork/jarvis",
+        "https://github.com/example/jarvis",
     ]
     assert entries[1]["tabs"] == ["https://a.example/", "https://b.example/"]
     assert entries[1]["current_tab"] == 2

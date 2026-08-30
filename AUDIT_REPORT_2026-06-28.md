@@ -23,8 +23,10 @@ are to `~/Documents/jarvis` unless noted.
 - Stray dir literally named `{core,agents,tools,voice,mobile,memory,config,logs}`
   (a brace-expansion that never expanded — empty, harmless, but should be removed).
 - `jarvis-repo.zip` (1.7 MB) checked into the working tree — likely shouldn't be there.
-- Many report `.md`/`.txt` artifacts: `CURRENT_STATUS.md`, `DEEP_TEST_REPORT.md`,
-  `TESTING_REPORT_PHASE.md` (100 KB), `SECURITY_AUDIT_GMAIL_GATE.md`, voice test reports.
+- Many report `.md`/`.txt` artifacts: `CURRENT_STATUS.md`, voice test reports, and
+  several internal audit write-ups (the largest ~100 KB). Those internal audits are
+  point-in-time assessments of a live personal instance and are not included in the
+  public repository.
 
 ### Local sibling repos
 - `~/Documents/jarvis-mobile` — Expo/React-Native app, own git repo. Last touched
@@ -75,7 +77,7 @@ are to `~/Documents/jarvis` unless noted.
 
 ## 2. RECENT GIT HISTORY (last 30, newest first)
 
-Attribution: **Leon / Leosikb@gmail.com** (see §4).
+Attribution: **Leon / <redacted-email>** (see §4).
 
 ### Infra / merges
 - c3c4fc9 (06-26) Merge PR #4 reconcile-control-vision
@@ -205,9 +207,9 @@ Raw from `~/jarvis-plist-watch/`:
 
 ### Git config — commits attributed to:
 - `git config --global user.name` → **Leon**
-- `git config --global user.email` → **Leosikb@gmail.com**
-- Matches the last 30 commits' author. (Note the capital-L `Leosikb@gmail.com`
-  vs the session's `leosikb@gmail.com` — same address, case differs.)
+- `git config --global user.email` → **<redacted-email>**
+- Matches the last 30 commits' author. (Note the git-config spelling and the
+  session's spelling differ in capitalisation only — same address.)
 
 ### Focus-mode barge-in / quiet_mode — **NOT extended to the barge-in monitor**
 - `quiet_mode` is only consulted in **post-transcription routing**:

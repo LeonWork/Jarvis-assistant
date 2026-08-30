@@ -133,7 +133,8 @@ compiles and imports but silently breaks the pending-action gate now fails the g
 
 - **Commit `9805532`** — cited as the proof-of-concept autonomous fix; `git show
   --stat` showed it actually swept **7 files / +149 lines** into one commit via
-  `git add -A` while fixing one Deepgram bug (DEEP_TEST_REPORT.md:133). Now fully
+  `git add -A` while fixing one Deepgram bug (per the internal deep-test report,
+  which is not included in the public repository). Now fully
   closed (A4, dd284bf): `git_commit` stages only the files the agent touched, so it
   can no longer sweep unrelated working-tree edits into a commit (the clean-tree
   precondition on the routed paths remains as a second layer).

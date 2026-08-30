@@ -40,7 +40,7 @@ speculative code is worse than no code, and it would rot before the key arrives.
 1. **Own a domain** (any registrar; you likely already have one).
 2. **Cloudflare Email Routing** — add the domain to Cloudflare, enable *Email →
    Email Routing*, create a custom address (e.g. `leon@yourdomain.com`) forwarding
-   to `leosikb@gmail.com`. Free tier is sufficient. Requires pointing the domain's
+   to `<redacted-email>`. Free tier is sufficient. Requires pointing the domain's
    MX records at Cloudflare, which the dashboard does for you.
 3. **Picovoice Console** — sign up at `console.picovoice.ai` with the custom
    address. Copy the `AccessKey`.
