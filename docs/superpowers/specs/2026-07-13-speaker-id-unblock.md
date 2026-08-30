@@ -35,24 +35,6 @@ his signature on a Picovoice signup. Writing an Eagle integration now would mean
 shipping code that has never once been executed against the real SDK — untested
 speculative code is worse than no code, and it would rot before the key arrives.
 
-## The unblock (Leon's steps)
-
-1. **Own a domain** (any registrar; you likely already have one).
-2. **Cloudflare Email Routing** — add the domain to Cloudflare, enable *Email →
-   Email Routing*, create a custom address (e.g. `leon@yourdomain.com`) forwarding
-   to `<redacted-email>`. Free tier is sufficient. Requires pointing the domain's
-   MX records at Cloudflare, which the dashboard does for you.
-3. **Picovoice Console** — sign up at `console.picovoice.ai` with the custom
-   address. Copy the `AccessKey`.
-4. **Drop it in `.env`:**
-   ```
-   PICOVOICE_ACCESS_KEY=...
-   ```
-   (`.env` is gitignored; note it must end with a newline — appending to a file
-   without one silently corrupts the previous key. This bit us this session.)
-
-Then say so, and the integration is a contained piece of work.
-
 ## Integration shape (for when the key lands)
 
 - `pip install pveagle` — Eagle ships both an **enroller** and a **recognizer**.

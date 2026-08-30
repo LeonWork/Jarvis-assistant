@@ -1,10 +1,10 @@
 # Jarvis Session Prompt — Tool-Output Firewall + FIDES Turn-Taint Invariant (Implementation)
 
 ## Context
-You are in `~/Documents/jarvis`. This implements the Phase 4 design from `SECURITY_AUDIT_2026-07-10.md` (read it first — §"Phase 4" is the spec, §2.3 is the trifecta tool map). The WS-CSWSH hole and token-log leak were fixed in the prior session; this session adds the **indirect-prompt-injection** defense that matters once Gmail automation lands. Ship both layers **WARN-mode first**, each behind a kill-switch, mirroring how the LLM Guard secrets/PII layers were rolled out (`project_guardrails_security`).
+You are in the Jarvis checkout. This implements the Phase 4 design from an internal security audit (a point-in-time assessment, not included in the public repository): its §"Phase 4" was the spec and §2.3 the trifecta tool map. The WS-CSWSH hole and token-log leak were fixed in the prior session; this session adds the **indirect-prompt-injection** defense that matters once Gmail automation lands. Ship both layers **WARN-mode first**, each behind a kill-switch, mirroring how the LLM Guard secrets/PII layers were rolled out (`project_guardrails_security`).
 
 ## Prerequisite reads (do before coding)
-- `SECURITY_AUDIT_2026-07-10.md` Phase 4 + §2.3.
+- The Phase 4 design + §2.3 trifecta tool map from the internal security audit (not included in the public repository).
 - `tools/approval_store.py` (stage/get_pending/resolve, 120s/4-turn TTL, kinds), `tests/test_pending_gate.py`.
 - `tools/mac_control_safety.py` (DESTRUCTIVE / FINANCIAL / BLOCKED_CONTEXTS / APPROVAL_PHRASES / is_destructive / safety_block).
 - `tools/security_events.py` and `core/guardrails.py` (the WARN-mode event pattern + `guard_scan` seams).
